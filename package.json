@@ -2,6 +2,7 @@
   "name": "opencode-config",
   "version": "1.0.0",
   "description": "OpenCode config sync",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "@opencode-ai/plugin": "1.17.18",
     "infra-ops-mcp": "github:skyvanguard/infra-ops-mcp"
