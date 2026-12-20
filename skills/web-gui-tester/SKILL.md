@@ -3,6 +3,9 @@ name: web-gui-tester
 description: "Use the browser automation tooling available in the session to test web frontends interactively in a purely GUI-based, black-box manner: simulate real user clicks, text input, scrolling, and other actions; use screenshots for visual verification and read-only DOM inspection for cross-validation; and produce a final test report. Suitable for verifying whether web functionality works correctly, reproducing frontend bugs, checking interaction feedback and layout styling, or conducting exploratory testing of a page. Use this skill when the user asks to test a webpage/frontend feature, verify UI behavior, reproduce a page bug, or provides only a URL and asks you to “test it.”"
 ---
 
+> **件型：SOP（编排层），不是能力包。** 本件持有目标（一次纯 GUI 黑盒测试的结论 + final test report）与 Phase One–Four 的流程；
+> 具体怎么驱动浏览器、怎么观察，以会话提供的浏览器工具及其自带 skill 为准。
+
 ## Core Principles
 
 1. **Pure GUI black-box testing**: Interact only with elements that are visible and operable on the page, simulating real user behavior. During verification, screenshots and/or read-only DOM inspection are allowed, but injecting JavaScript to modify page state, trigger interactions, or bypass frontend logic is strictly prohibited.

@@ -9,6 +9,10 @@ description: "Darwin Skill 2.0 (达尔文.skill 2.0): autonomous skill optimizer
 >
 > 造新 skill 的通用规范以 `skill-creator` 为准；OpenCode 专属 eval 工具以 `opencode-skill-creator` 为准。本 skill 只回答「这个已有的 skill 好到什么程度、怎么改得更好」。
 
+> **件型：SOP（优化编排）+ 评分规则。**
+> 本件持有目标（把一个已有 skill 评出分、改得更好并保留或回滚）与「评估 → 改进 → 实测验证 → 人类确认 → 保留或回滚 → 成果卡片」循环；
+> 9 维 rubric 与独立评委规则可单独取用。
+
 # Darwin Skill 2.0
 
 > **v2.1 · 2026-06-10** — keep/revert 棘轮从「绝对分数 delta」改为「**paired 同-judge 比较 + 奇数 N 多数决**」（绝对分数 ±8 judge 噪音淹没保守编辑的真实增益、是 false-revert 源；within-judge 比较消除换尺污染）。绝对分数降级为 triage-only。

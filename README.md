@@ -103,7 +103,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\validate-security.ps1
 
 Hookify 规则用于在运行时拦截危险操作。按生效范围可分为两层：
 
-- **全局规则**：`C:\Users\30849\.claude\hookify\`
+- **全局规则**：`~/.claude/hookify/`
 - **项目规则**：`skills/function-specific/development-workflow/ai-safety-sop/hooks/`
 
 当前已启用的规则文件均为 `.local.md`，示例如下：

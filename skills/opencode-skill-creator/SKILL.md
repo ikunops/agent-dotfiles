@@ -11,6 +11,10 @@ description: Create, test, evaluate, optimize, and package OpenCode skills with 
 
 # OpenCode Skill Creator
 
+> **件型：SOP（编排层），不是能力包。**
+> 本件持有目标（创建 / 评估 / 优化 / 打包一个 OpenCode skill）与 create → eval → improve → install 的流程；
+> 通用写作规范在 `skill-creator`，评分棘轮在 `darwin-skill`；本件只负责 OpenCode 专属工具链怎么串起来。
+
 A skill for creating new skills and iteratively improving them.
 
 At a high level, the process of creating a skill goes like this:

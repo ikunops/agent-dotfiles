@@ -1,10 +1,15 @@
 ---
 name: html-dashboard-regression
 description: Use when building, reviewing, or regression-testing a self-contained HTML/CSS/JS dashboard, admin panel, or single-file SPA — especially when you need evidence-based verification of logic, layout, contrast, and accessibility without a build system. Triggers include "单文件面板", "HTML dashboard", "admin panel", "冒烟测试", "回归验证", "dashboard review", "验证 UI 布局与对比度", or any request to prove a UI works rather than eyeball it.
-agent_created: true
+metadata:
+  agent_created: true
 ---
 
 # HTML Dashboard Regression（单文件面板的三层验证）
+
+> **件型：SOP（验证编排），不是能力包。**
+> 本件持有目标（证明单文件 HTML 面板的逻辑 / 布局 / 对比度 / 可访问性真的可用）与三层验证流程、交付前自检清单；
+> 具体实现要点（jsdom 显式退出、CDP 量测等）可单独取用。
 
 面向「无构建体系、单文件 HTML + 原生 JS」的面板类交付物。核心原则：
 **逻辑用 jsdom 跑，布局与对比度用真实浏览器量，全部落盘成脚本可复跑。**

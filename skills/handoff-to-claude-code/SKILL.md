@@ -5,6 +5,9 @@ description: Use when the user asks to hand a finished design off to a developer
 
 Loaded when the user asks to hand a finished design off to a developer or a coding agent for implementation in a real codebase. The output of this skill is a self-sufficient handoff folder, zipped and presented to the user for download.
 
+> **件型：产物配方（绑定 opendesign 输出约定）。** 目标是产出一份自足的交接包（`./opendesign/handoffs/<feature-slug>/` + zip）；
+> 目录约定来自 opendesign，项目另有约定时以项目约定为准。
+
 ## Folder setup
 
 - Create a folder at `./opendesign/handoffs/<feature-slug>/`. Slug describes the feature (e.g. `onboarding-flow`, `settings-redesign`). Never `handoff/`, `export/`, or similar generics at the project root.

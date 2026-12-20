@@ -5,6 +5,9 @@ description: Use when the user asks for a working, clickable prototype — somet
 
 Loaded when the user asks for a working, clickable prototype — something that behaves like a real app rather than a static mockup.
 
+> **件型：产物配方（绑定 opendesign 输出约定）。** 目标是产出一个可点击、状态流转真实的原型；
+> 输出位置 `./opendesign/mockups/<task-slug>/` 是 opendesign 的约定，项目另有约定时以项目约定为准。
+
 ## Output location
 
 Write all output files to `./opendesign/mockups/<task-slug>/`. Derive the slug from the feature name (e.g. `checkout-flow`, `settings-panel`).
