@@ -330,9 +330,13 @@ def draw_link(buf, s, P, col, state, phase, rng=None,
     """
     Draw one route in the given state (0 faint / 1 solid / 2 bright).
 
-    faint  : dim, broken into dashes
+    faint  : continuous, dimmer  (NOT dashed -- see note)
     solid  : continuous, dim
     bright : continuous + a travelling pulse segment
+
+    "Faint" means low luminance, not low coverage. Breaking the line into
+    segments reads as a rendering fault; activity is communicated by brightness
+    and by the travelling segment, never by gaps.
     """
     strands = nfib
     for j in range(strands):
@@ -342,9 +346,6 @@ def draw_link(buf, s, P, col, state, phase, rng=None,
         steps = 90
         for i in range(steps):
             t = i / float(steps)
-            # idle routes are dashed: skip alternate run lengths
-            if state == 0 and (i // 6) % 2 == 1:
-                continue
             p = bez(P, np.array([t]))[0]
             pn = bez(P, np.array([min(1.0, t + 0.004)]))[0]
             dx, dy = pn[0] - p[0], pn[1] - p[1]
