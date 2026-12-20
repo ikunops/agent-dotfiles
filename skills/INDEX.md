@@ -6,8 +6,8 @@
 
 ```text
 skills/INDEX.md                 根节点：入口、维护规则、层选择
-skills/indexes/active.md        中间节点：83 个顶层活跃技能
-skills/indexes/library.md       中间节点：207 个库层技能，按目录分类
+skills/indexes/active.md        中间节点：73 个顶层活跃技能
+skills/indexes/library.md       中间节点：209 个库层技能，按目录分类
 skills/indexes/external.md      中间节点：11 个外部本地依赖
 skills/<skill>/SKILL.md         叶子：技能正文
 ```
@@ -20,6 +20,15 @@ skills/<skill>/SKILL.md         叶子：技能正文
 | 非常驻、按需、需要特定领域能力 | [`indexes/library.md`](indexes/library.md) | `skills/<framework\|function\|platform>-specific/<path>/SKILL.md` |
 | 上游开源或市场安装、缺失不算故障 | [`indexes/external.md`](indexes/external.md) | 由 `agents/openai.yaml` gate，按需显式调用 |
 | 找不到路由 | `find-skills` 的任务路由表 | 再用关键词检索叶子 |
+
+## 件型：能力包 vs SOP
+
+同一个 `SKILL.md` 里可能装两种东西，判据是「把目标从得瓜换成得豆，它还能原样复用吗」：
+
+- **能力包 / 知识 / 工具 / 风格**：目标中立的规范——适用条件、输入输出、操作、局部验收、失败边界；任何目标都可复用。
+- **SOP（编排层）**：目标导向——选 skill、排序、阶段门禁、纠偏、最终验收；文件头标 `件型：SOP`。SOP 调用 skill，skill 不替 SOP 背目标。
+
+写新 skill 或改写旧 skill 时先判断自己写的是哪一种：不要把“必须交付某个结果”的流程写成能力包。
 
 ## 维护规则
 

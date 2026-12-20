@@ -1,14 +1,18 @@
 ---
 name: frontend-review-squad
-description: 前端审查小分队：九个 skill 组成的设计审查编队，对任意前端模块做"设计工艺 + 排障前提 + 闭环映射 + UX 无障碍 + 反AI味"的组合审查。当用户要求"审查/体检/复检前端 UI 代码""检查设计问题""看看界面代码质量"或要求"用小分队审查"时使用——即使没有点名全部成员。
+description: 前端审查小分队（SOP 编排）：十个 skill 组成的设计审查编队，对任意前端模块做"设计工艺 + 排障前提 + 闭环映射 + UX 无障碍 + 反AI味"的组合审查。当用户要求"审查/体检/复检前端 UI 代码""检查设计问题""看看界面代码质量"或要求"用小分队审查"时使用——即使没有点名全部成员。
 ---
 
 # 前端审查小分队 (Frontend Review Squad)
 
+> **件型：SOP（编排层），不是能力包。**
+> 本件持有目标（一次多视角前端审查 + 修复后回归）和编排（成员分工、执行顺序、报告模板）；
+> 每个成员独有的检查在各自的 skill 里。成员 skill 可单独使用，不必经过小分队。
+
 你要做的事情本质上只有一件：**领一次多视角的前端审查，产出一份"每条带证据"的分级问题清单，并在修复后做回归**。
 
-九个成员各管一段，你是指挥。**不要把九个 skill 各自跑一遍**——那是九倍的 token 换八成的重复。按下面的分工矩阵和执行顺序走一遍，每个成员只出它独有的那份检查。
-**开工前先做成员可用性自检**：逐个确认成员 skill 是否存在——**必须递归搜**（`find skills -iname "*<成员名>*" -name SKILL.md`），**禁止只查顶层目录**（顶层没有 ≠ 不存在，本仓库 300+ 个 skill 下沉在 `function-specific/` 里）。找到的**写上解析到的真实路径**；**只有递归搜过仍找不到，才允许列为覆盖缺口**，且必须写清搜索命令与范围。**不许假装执行过**；能用现有成员替代的写清替代方式。
+十个成员各管一段，你是指挥。**不要把十个 skill 各自跑一遍**——那是十倍的 token 换八成的重复。按下面的分工矩阵和执行顺序走一遍，每个成员只出它独有的那份检查。
+**开工前先做成员可用性自检**：逐个确认成员 skill 是否存在——**必须递归搜**（`find skills -iname "*<成员名>*" -name SKILL.md`），**禁止只查顶层目录**（顶层没有 ≠ 不存在，本仓库 209 个库层 skill 下沉在 `function-specific/`、`framework-specific/`、`platform-specific/` 里）。找到的**写上解析到的真实路径**；**只有递归搜过仍找不到，才允许列为覆盖缺口**，且必须写清搜索命令与范围。**不许假装执行过**；能用现有成员替代的写清替代方式。
 
 ## 成员与分工矩阵
 
@@ -30,14 +34,14 @@ description: 前端审查小分队：九个 skill 组成的设计审查编队，
 **⚠️ 成员路径与定位纪律（必须先读，否则会误判"成员缺失"）**
 
 本仓库的 `skills/` 是**两层结构**：顶层是散装 skill，另有 3 个**下沉包**——
-`function-specific`（内含 300+ 个 skill）、`framework-specific`、`platform-specific`。
-**递归共有 400+ 个 `SKILL.md`**，而顶层只有 70 多个目录。
+`function-specific`（内含 201 个 skill）、`framework-specific`（7）、`platform-specific`（1）。
+**递归共有 282 个 `SKILL.md`**（活跃 73 + 库层 209），而顶层只有 73 个活跃 skill 目录。
 
-上表 9 个成员的真实位置：
+上表 10 个成员的真实位置：
 
 | 成员 | 真实路径 |
 |---|---|
-| `project-cartographer`、`debug-and-refactor` | `skills/<成员名>/SKILL.md`（顶层） |
+| `project-cartographer`、`debug-and-refactor`、`frontend-ui-consistency` | `skills/<成员名>/SKILL.md`（顶层） |
 | `workbench-layout`、`layout-guardrails`、`design-taste-frontend`、`make-interfaces-feel-better`、`ui-ux-pro-max`、`hallmark`、`impeccable` | `skills/function-specific/frontend/<成员名>/SKILL.md`（**下沉**） |
 
 **定位三律**：

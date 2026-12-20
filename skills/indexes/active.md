@@ -21,14 +21,16 @@
 
 | skill | 一句话 | 什么时候用 |
 |---|---|---|
-| `delivery-pipeline` | 交付流水线调度器（P1 倒模/P2 全新/P3 修复/P4 增量） | 端到端做成一件事、跨测绘/开发/测试/审查的多阶段任务 |
+| `delivery-pipeline` | 交付流水线调度器（**SOP 编排**；P1 倒模/P2 全新/P3 修复/P4 增量） | 端到端做成一件事、跨测绘/开发/测试/审查的多阶段任务 |
 | `debug-and-refactor` | 调试与重构 | 修 bug、行为不对 |
 | `find-skills` | 任务路由器：L0 项目记忆直达 → L1 路由表组链 → L2 外部生态 → L3 条件沉淀 | 每个任务开工时；"有没有 skill 能做 X" |
 | `handoff-to-claude-code` | 交接给 Claude Code | 跨工具交接 |
 
 ## ③ 前端工艺
 
-`frontend-review-squad` · `frontend-design` · `shadcn` · `wireframe` · `interactive-prototype` · `create-design-system` · `icon-finder` · `no-emoji-ui` · `make-a-deck` · `huashu-design` · `make-tweakable` · `code-motion-film` · `web-perf` · `vercel-react-best-practices`  · `ui-acceptance` · `frontend-ui-consistency` · `admin-console-design` · `photon-flow-viz` · `live-ticker-motion` · `unslop`
+**SOP 编排/门禁（目标导向）**：`frontend-review-squad` · `ui-acceptance`
+
+**能力包 / 知识 / 风格**：`frontend-design` · `shadcn` · `wireframe` · `interactive-prototype` · `create-design-system` · `icon-finder` · `no-emoji-ui` · `make-a-deck` · `huashu-design` · `make-tweakable` · `code-motion-film` · `web-perf` · `vercel-react-best-practices` · `frontend-ui-consistency` · `admin-console-design` · `photon-flow-viz` · `live-ticker-motion` · `unslop`
 
 ## ④ 工程哲学（常驻人格）
 
