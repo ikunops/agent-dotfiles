@@ -114,6 +114,23 @@ sudo apt-get install tesseract-ocr
 brew install tesseract
 ```
 
+## 边界、失败与验收
+
+**前置**：`markitdown --help` 能跑通说明 CLI 已装；没装按上面 Installation 装。它只是转换器，不负责判断内容对不对。
+
+**不适用 / 注意**：
+- 扫描件 PDF / 图片要先 OCR（依赖 tesseract），否则输出为空或乱码 —— 输出为空不等于文件没内容。
+- 音频转写依赖外部模型/密钥；复杂表格转 Markdown 会丢结构，重要数据回原文件核对。
+- 大文件先转一份或抽样看输出质量，再批量转。
+
+**失败回退**：
+- `markitdown not found` → `pip install 'markitdown[all]'`（或按格式装子集）。
+- 转换报错 / 输出 0 字节 → 确认输出路径可写、格式支持；仍失败就如实报告，回退到 `pdf` / `docx` 等对应 skill 的读取方式，不要编造内容。
+
+**验收**：
+- 输出文件存在且非空；抽看开头 20 行与关键标题是否保留。
+- 批量转换报告成功/失败数量与失败文件清单。
+
 ## What This Skill Provides
 
 | Component | Source |

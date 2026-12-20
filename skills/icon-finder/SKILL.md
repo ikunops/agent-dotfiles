@@ -126,6 +126,13 @@ const IconServer = () => (
 - `src/` 中搜索 `import.*icon` 或 SVG 文件
 - 如果已有库，优先从该库中选
 
+## 边界、失败与验收
+
+- **先看项目已有图标**：有图标库就从已有库里选，不引入新依赖；框架项目优先用官方包。
+- **来源与许可**：商用前确认图标库许可证（Lucide / Feather 等 MIT；Flaticon / Icons8 / IconScout 免费档通常要求署名）。拿不准就标出来让用户确认。
+- **失败回退**：离线或库不可达 → 从已安装的 npm 包 / 本地 `node_modules` 里找，或内联已有 SVG；不要用 Unicode 符号或 emoji 凑数。
+- **验收**：图标名真实存在（在官网/包里能查到）；内联 SVG 的 `viewBox`、`stroke="currentColor"`、尺寸正确，与现有图标风格一致。
+
 ## K8s 侧栏图标推荐（立即可替换）
 
 当前 Unicode 符号 → 推荐 Lucide 替换：

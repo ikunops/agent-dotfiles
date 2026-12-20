@@ -39,3 +39,10 @@ Persist tweak state somewhere the host can read back on reload. Pick one that fi
 - A write-back hook the host provides (when the host exposes one).
 
 State the persistence choice in the summary.
+
+## 验收与失败边界
+
+- 验收：宿主能收到 availability 消息；发 `activate` 后 Tweaks 面板出现，`deactivate` 后完全消失；面板里改一个值，产物真的跟着变；刷新后状态能恢复（按所选持久化方式）。
+- 宿主不回应 / 没有宿主（独立打开 HTML）→ 面板保持隐藏，不报错、不残留；说明这条只在宿主预览里生效。
+- 只接受来自宿主（parent frame）的消息，校验 `event.source` / origin，不要响应任意来源的指令。
+- 改完在摘要里写清：暴露了哪些 tweak、持久化选在哪。

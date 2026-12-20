@@ -85,3 +85,10 @@ Always use **8289**.
    > OpenDesign viewer is live: **http://localhost:8289/opendesign/**
    >
    > Sidebar lists all mockups. Click any file to preview it in the iframe.
+
+## 验收与边界
+
+- 验收：端口 8289 正在监听，且 `http://localhost:8289/opendesign/index.html` 返回 200；把实际链接给用户。
+- 端口被别的进程占用 → 停下并告诉用户（不换端口、不杀进程）；先确认是不是已在运行的 OpenDesign 服务，避免重复起服务。
+- 启动后仍未监听 → 报告失败并给出手动命令，不要假装已启动。
+- 后台进程：记录启动方式与 PID（如可得），告诉用户怎么停。

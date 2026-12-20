@@ -77,6 +77,12 @@ Use an original character or a clearly authorized reference. Do not invent a
 real person's likeness or imply that a real person endorses the result. Avoid
 reproducing a protected character design merely because it is recognizable.
 
+## 前置、失败与验收
+
+- **前置**：`uv` 可用；脚本在 `{baseDir}/scripts/generate_image.py`；API key 来自 `--api-key` 或 `GEMINI_API_KEY`，不要写进仓库或日志。
+- **失败回退**：缺 key / 401 / 额度不足 → 明确报告原因，不要循环重试；网络超时 → 稍后重试一次并说明；输出文件没生成 → 看命令 stderr，别声称已生成。
+- **验收**：确认输出文件存在且非空；脚本会打印完整路径，交付时把路径给用户（按下面 Output 约定，不把图读回上下文）。
+
 ## Output
 
 - Saves PNG to current directory
