@@ -1,7 +1,8 @@
 ---
 name: web-app-capability-mining
 description: 摸清一个 Web 产品（尤其有 MCP/API 但功能远多于接口的客户端类产品）的完整能力面，避免只读文档/接口清单导致大面积遗漏。核心手法是读它的 i18n 语言包和前端 chunk 名——这两处是产品功能的权威词汇表，文档会滞后而它们不会。触发词：能力边界、功能对比、竞品分析、摸清某个工具有哪些功能、避免遗漏功能、capability discovery、枚举 API。
-agent_created: true
+metadata:
+  agent_created: true
 ---
 
 # 摸清一个 Web 产品的真实能力面

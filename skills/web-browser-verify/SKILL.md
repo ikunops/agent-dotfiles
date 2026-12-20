@@ -1,7 +1,8 @@
 ---
 name: web-browser-verify
 description: 在本机（Windows + 无外网下载条件）对本地运行的网页/SPA 做真实的浏览器渲染与交互验证——截图、点按钮、开弹层、读控制台报错。当需要确认「页面是不是白屏」「改了前端后界面有没有崩」「某个按钮/弹层能不能正常出现」，且 agent-browser / playwright CLI 因浏览器下载失败或启动失败不可用时，用本技能。触发词：白屏、页面渲染、截图验证、点开弹层、前端实测、控制台报错、headless 验证。
-agent_created: true
+metadata:
+  agent_created: true
 ---
 
 # 用本地 Chromium + CDP 实测网页

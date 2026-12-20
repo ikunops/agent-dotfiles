@@ -1,8 +1,9 @@
 ---
 name: ponytail-audit
 description: "Audit the whole repo for over-engineering. A ranked list of what to delete, simplify, or replace with stdlib or native features."
-homepage: https://github.com/DietrichGebert/ponytail
 license: MIT
+metadata:
+  homepage: https://github.com/DietrichGebert/ponytail
 ---
 
 ponytail-review, repo-wide. Scan the whole tree instead of a diff. Rank
