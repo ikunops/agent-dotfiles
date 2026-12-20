@@ -159,8 +159,8 @@ def main():
             if prov == "mimo":
                 result = call_mimo(key, model, urls, prompt, url)
             else:
-                # glm-4.6v 支持 4096
-                mt = 4096
+                # glm-4.6v 支持 4096；glm-4v-flash 上限 1024
+                mt = 1024 if model == "glm-4v-flash" else 4096
                 result = call_zhipu(key, model, urls, prompt, mt)
             print(result)
             return
