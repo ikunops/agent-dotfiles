@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>热力天际线 · 一年的 AI 用量（soft3d 示例）</title>
+<!-- 用同一个 soft3d.js 重做「热力天际线」：53 周 × 7 天，每天一根柱子，高度 = 当天用量，颜色 = 热度档位。
+     它和小区楼盘（estate.html）共用引擎和流水线，不同的只有三样：数据怎么变成几何体（tower / deck）、镜头预设、材质（这里是半透明磨砂玻璃）。
+     画面是时间 u（0..1）的纯函数：renderAt(u) 里不读时钟、不用 Math.random，所以既能交互播放，也能逐帧导出后合成视频。
+     URL 参数：?cam=iso|skyline|top|corner 机位；?metric=cost|tokens 指标；?color=heat|tool 配色；?theme=dark 深色；
+     ?mode=grow|orbit 动画（?u=0.5 定格）；?hover=2026-03-14 模拟悬停（截图用）；?capture=1 只挂出 window.__film 不自动播放（给导出脚本用）。 -->
+<style>
+  :root { --fg:#1d2430; --fg2:#5b6675; --line:rgba(29,36,48,.12); --pri:#1d2430; --acc:#6d4ae0; }
+  html, body { height:100%; margin:0; }
+  body { font:13px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:var(--fg); background:#f4f6f9; overflow:hidden; }
+  .stage { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; outline:none; touch-action:none; cursor:grab; }
+  .ui { position:absolute; pointer-events:none; }
+  .ui > * { pointer-events:auto; }
+  .head { left:22px; top:18px; }
+  .head h1 { margin:0; font-size:19px; font-weight:650; letter-spacing:.02em; }
+  .head p { margin:2px 0 0; color:var(--fg2); font-size:12px; }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:7px; font-size:12px; color:var(--fg2); max-width:520px; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .legend i { width:11px; height:11px; border-radius:3px; }
+  .bar { right:22px; bottom:16px; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px 16px; max-width:calc(100% - 440px); }
+  .grp { display:flex; align-items:center; gap:6px; }
+  .grp h2 { margin:0 2px 0 0; font-size:12px; font-weight:600; color:var(--fg2); }
+  button { font:inherit; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--fg); cursor:pointer; }
+  button:hover { border-color:rgba(29,36,48,.4); }
+  button[aria-pressed="true"] { background:var(--pri); color:#fff; border-color:var(--pri); }
+  button.play { border-color:var(--acc); color:var(--acc); }
+  button.play[aria-pressed="true"] { background:var(--acc); color:#fff; }
+  .tip { position:absolute; pointer-events:none; padding:7px 10px; border-radius:8px; background:rgba(29,36,48,.94); color:#fff; font-size:12px; line-height:1.5; transform:translateY(-50%); white-space:nowrap; }
+  .tip[hidden] { display:none; }
+  .tip b { font-weight:600; }
+  .tip span { opacity:.72; }
+  .hint { left:22px; bottom:16px; font-size:12px; color:var(--fg2); }
+  body.dark { --fg:#e6ebf2; --fg2:#a4aebb; --line:rgba(230,235,242,.14); --pri:#e6ebf2; --acc:#a78bfa; background:#0f1522; }
+  body.dark button { background:transparent; color:var(--fg); }
+  body.dark button[aria-pressed="true"] { background:var(--pri); color:#0f1522; border-color:var(--pri); }
+  body.dark button.play { color:var(--acc); border-color:rgba(167,139,250,.5); }
+  body.dark button.play[aria-pressed="true"] { background:#7c5cf0; color:#fff; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="view" tabindex="0" aria-label="一年的 AI 用量热力天际线：拖拽旋转，滚轮缩放，悬停看某一天"></canvas>
+  <div class="tip" id="tip" hidden></div>
+  <div class="ui head">
+    <h1>热力天际线</h1>
+    <p><span id="stat"></span> · <span id="peak"></span> · 软件渲染，无 WebGL</p>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="ui bar">
+    <div class="grp"><h2>机位</h2>
+      <button type="button" data-cam="iso" aria-pressed="true">等轴</button>
+      <button type="button" data-cam="skyline">天际线</button>
+      <button type="button" data-cam="top">顶视</button>
+      <button type="button" data-cam="corner">大斜角</button>
+    </div>
+    <div class="grp"><h2>指标</h2>
+      <button type="button" data-metric="cost" aria-pressed="true">费用</button>
+      <button type="button" data-metric="tokens" aria-pressed="false">Tokens</button>
+    </div>
+    <div class="grp"><h2>配色</h2>
+      <button type="button" data-color="heat" aria-pressed="true">热度</button>
+      <button type="button" data-color="tool" aria-pressed="false">按工具</button>
+    </div>
+    <div class="grp"><h2>动画</h2>
+      <button type="button" class="play" data-play="grow">逐周生长</button>
+      <button type="button" class="play" data-play="orbit">环绕一周</button>
+    </div>
+    <div class="grp"><button type="button" id="theme" aria-pressed="false">深色</button></div>
+  </div>
+  <div class="ui hint">拖拽旋转 · 右键 / Shift 拖拽平移 · 滚轮缩放 · 双击复位 · 悬停看某一天</div>
+</div>
+<script src="../scripts/soft3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S3 = window.Soft3D, params = new URLSearchParams(location.search);
+  const canvas = document.getElementById("view"), tip = document.getElementById("tip"), stage = document.querySelector(".stage");
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const WEEKS = 53, DAYS = 7, MIN_H = 0.52, MAX_H = 3.55, PAD_H = 0.14, X = (WEEKS + 1) / 2, Z = (DAYS + 1) / 2;
+  const WD = "日一二三四五六", LEVEL = ["无", "低", "中", "高", "峰值"];
+
+  /* ---------- 主题与配色（下标就是热度档位 0..4） ---------- */
+  const THEMES = {
+    light: {
+      bg: "#f4f6f9", text2: [91, 102, 117], line: "rgba(29,36,48,.1)", hl: [109, 74, 224], pad: [118, 131, 150],
+      heat: [null, [104, 188, 224], [60, 124, 218], [122, 84, 232], [226, 62, 148]],
+      tool: [null, [232, 122, 84], [22, 164, 128], [70, 136, 242], [150, 100, 240], [128, 140, 156]]
+    },
+    dark: {
+      bg: "#0f1522", text2: [164, 174, 187], line: "rgba(230,235,242,.1)", hl: [167, 139, 250], pad: [255, 255, 255],
+      heat: [null, [66, 152, 186], [92, 146, 234], [160, 122, 246], [240, 96, 168]],
+      tool: [null, [230, 136, 100], [54, 192, 156], [100, 162, 250], [172, 126, 250], [150, 162, 178]]
+    }
+  };
+
+  /* ---------- 数据（演示用：按种子生成，每次打开都一样。真实项目里把这一段换成接口返回的 cells） ---------- */
+  const TOOLS = [
+    { id: "claude", label: "Claude Code", color: 1 }, { id: "gpt", label: "GPT", color: 2 }, { id: "gemini", label: "Gemini", color: 3 },
+    { id: "qwen", label: "通义千问", color: 4 }, { id: "other", label: "其他", color: 5 }
+  ];
+  const rnd = S3.rng(20261205), T0 = Date.UTC(2025, 11, 7);            // 起点：周日；往后数 371 天
+  const CELLS = [];
+  for (let col = 0; col < WEEKS; col++) for (let row = 0; row < DAYS; row++) {
+    // 节律：周中高、周末低；全年一条缓慢的起落；零星几个「赶版本」的尖峰；约 12% 的日子没用
+    const season = 0.72 + 0.28 * Math.sin((col / WEEKS) * Math.PI * 2 + 1.1);
+    let load = season * (row === 0 || row === 6 ? 0.24 : 1) * (0.45 + rnd() * 0.8) + (rnd() < 0.06 ? 1.5 + rnd() : 0);
+    if (rnd() < 0.12) load = 0;
+    const tokens = Math.round(load * 1.9e6);
+    CELLS.push({
+      date: new Date(T0 + (col * DAYS + row) * 864e5).toISOString().slice(0, 10), col, row, tokens,
+      cost: Math.round(tokens * (0.9 + rnd() * 0.5) * 6.2e-5), tool: TOOLS[(rnd() * TOOLS.length) | 0]
+    });
+  }
+  const BY_DATE = {};
+  for (const c of CELLS) BY_DATE[c.date] = c;
+
+  let metric = params.get("metric") === "tokens" ? "tokens" : "cost";
+  let colorMode = params.get("color") === "tool" ? "tool" : "heat";
+  let PAL = THEMES[params.get("theme") === "dark" ? "dark" : "light"];
+  let cam = "iso", PEAK = CELLS[0];
+  const val = (c) => c[metric];
+  function prepare() {                         // 指标换了，档位 / 高度 / 颜色都要跟着重算
+    const max = Math.max.apply(null, CELLS.map(val));
+    for (const c of CELLS) {
+      const v = val(c), r = v / max;
+      c.level = v <= 0 ? 0 : r < 0.1 ? 1 : r < 0.28 ? 2 : r < 0.6 ? 3 : 4;
+      c.h = v <= 0 ? PAD_H : MIN_H + Math.pow(r, 0.65) * (MAX_H - MIN_H);     // 开 0.65 次方：小值之间的差别也看得出来
+      c.wx = c.col + 0.5 - WEEKS / 2; c.wz = c.row + 0.5 - DAYS / 2;           // 第 col 周第 row 行的格子中心
+      c.color = colorMode === "tool" && c.level > 0 ? PAL.tool[c.tool.color] : PAL.heat[c.level] || PAL.pad;
+    }
+    PEAK = CELLS.reduce((a, c) => (val(c) > val(a) ? c : a), CELLS[0]);
+  }
+
+  /* ---------- 场景：底板 + 371 根磨砂玻璃柱 ---------- */
+  const scene = S3.createScene(canvas, { shadows: false, ambient: 0.74, light: [-0.9, 1, 0.75] });
+  const S = scene.S;
+  const GLASS = [[0.16, 0.09, 0.3], [0.6, 0.36, 0.9], [0.74, 0.46, 0.96], [0.86, 0.56, 1], [0.94, 0.66, 1]];   // 每档：[正面, 侧面, 顶面] 的不透明度
+  // 底板 = 一块薄板（只露出侧面）+ 一张贴地的顶面。顶面用 flat：贴地面不参与明暗着色，颜色给多少就是多少。
+  function deck() {
+    const bg = S3.hex(PAL.bg);
+    return [
+      S3.box({ x: 0, z: 0, w: 2 * X, d: 2 * Z, y: -0.16, h: 0.16, color: S3.mix(bg, PAL.pad, 0.4), top: bg, noStroke: true, layer: 0, shadow: false }),
+      S3.flat([[-X, -Z], [-X, Z], [X, Z], [X, -Z]], 0.001, S3.mix(bg, PAL.pad, 0.07), {
+        layer: 0.01,
+        deco(ctx, ps, info) {                   // 每 4 周一条细线：直接用 info.proj 把世界坐标投到屏幕，不依赖顶点顺序
+          ctx.strokeStyle = PAL.line; ctx.lineWidth = 0.6; ctx.beginPath();
+          for (let w = 0; w <= WEEKS; w += 4) {
+            const x = w + 0.5 - WEEKS / 2, a = info.proj([x, 0, -DAYS / 2]), b = info.proj([x, 0, DAYS / 2]);
+            ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          }
+          ctx.stroke();
+        }
+      })
+    ];
+  }
+  function colorOf(c) {
+    if (!S.hover) return c.color;
+    return c.obj === S.hover ? c.color : S3.mix(c.color, S3.hex(PAL.bg), 0.8);    // 悬停时其余柱子退到背景里
+  }
+  function tower(c, u) {
+    const g = S3.easeInOut(clamp01((u - (c.col / WEEKS) * 0.6) / 0.4));          // 入场：从左到右一波长起来
+    const a = GLASS[c.level], on = c.level > 0, topOf = () => (on ? S3.mix(colorOf(c), [255, 255, 255], 0.3) : colorOf(c));
+    const o = S3.box({ x: c.wx, z: c.wz, w: 0.78, d: 0.78, h: PAD_H + (c.h - PAD_H) * g, color: () => colorOf(c), top: topOf, noStroke: true, alpha: a[1], topAlpha: a[2], data: c });
+    // 朝着镜头的那一对侧面更实，斜着的更透：哪一对朝向镜头由当前的 yaw 决定（环绕时会换）
+    const frontZ = Math.abs(Math.cos(S.cam.yaw)) >= Math.abs(Math.sin(S.cam.yaw));
+    for (const f of o.faces) if (f.axis) f.alpha = (f.axis[0] === "z") === frontZ ? a[0] : a[1];
+    c.obj = o;
+    return o;
+  }
+  function crosshair(c) {                      // 悬停十字：整行 + 整列淡淡的底色
+    return [
+      S3.flat([[-X, c.wz - 0.5], [X, c.wz - 0.5], [X, c.wz + 0.5], [-X, c.wz + 0.5]], 0.004, PAL.hl, { alpha: 0.16, layer: 0.02 }),
+      S3.flat([[c.wx - 0.5, -Z], [c.wx + 0.5, -Z], [c.wx + 0.5, Z], [c.wx - 0.5, Z]], 0.006, PAL.hl, { alpha: 0.11, layer: 0.02 })
+    ];
+  }
+
+  /* ---------- 标签：月份贴在离镜头近的那条边上，太挤就按屏幕间距抽稀 ---------- */
+  const MONTHS = [];
+  for (const c of CELLS) if (c.row === 0) {
+    const m = +c.date.slice(5, 7);
+    if (!MONTHS.length || MONTHS[MONTHS.length - 1].m !== m) MONTHS.push({ m, col: c.col, label: m + "月" });
+  }
+  function syncLabels() {
+    const p = S3.makeProjector(S.cam, S.W, S.H), text = S3.css(PAL.text2), ls = [];
+    const zEdge = p([0, 0, Z + 1.4]).y >= p([0, 0, -Z - 1.4]).y ? Z + 1.4 : -Z - 1.4;
+    const xEdge = p([-X - 1.8, 0, 0]).x <= p([X + 1.8, 0, 0]).x ? -X - 1.8 : X + 1.8;
+    const ms = MONTHS.map((m) => ({ m, x: p([m.col + 1.5 - WEEKS / 2, 0, zEdge]).x })).sort((a, b) => a.x - b.x);
+    let last = -1e9;
+    for (const e of ms) if (e.x - last >= 34) { last = e.x; ls.push({ at: [e.m.col + 1.5 - WEEKS / 2, 0, zEdge], text: e.m.label, size: 10, align: "center", dx: 0, dot: false, color: text, halo: PAL.bg }); }
+    for (const [row, name] of [[1, "一"], [3, "三"], [5, "五"]]) ls.push({ at: [xEdge, 0, row + 0.5 - DAYS / 2], text: name, size: 10, align: "center", dx: 0, dot: false, color: text, halo: PAL.bg });
+    ls.push({ at: [PEAK.wx, PEAK.h + 0.3, PEAK.wz], text: "峰值 " + PEAK.date.slice(5), size: 11, bold: true, dy: -6, color: S3.css(PAL.hl), halo: PAL.bg });
+    S.labels = ls;
+  }
+  const rawRender = scene.render;
+  scene.render = () => { syncLabels(); rawRender(); };          // 引擎内部的每次重绘（拖拽、悬停、镜头过渡）都先同步标签
+
+  function draw() {
+    const hv = S.hover, sel = S.selected;
+    scene.objects = deck().concat(hv && hv.data ? crosshair(hv.data) : [], CELLS.map((c) => tower(c, u)));
+    if (hv) S.hover = hv.data.obj;             // 几何体每次重绘都重建，悬停 / 选中的引用要改指到新的那一份
+    if (sel) S.selected = sel.data.obj;
+    scene.render();
+  }
+
+  /* ---------- 镜头：转台相机 + fitCam 把整年装进画面 ---------- */
+  const BOUNDS = [[-X - 2.2, 0, -Z - 1.9], [X + 2.2, MAX_H, Z + 1.9]];
+  const PRESETS = {
+    iso: { yaw: 0.26, pitch: 0.54, fov: 30, target: [0, 0.9, 0] },
+    skyline: { yaw: 0.2, pitch: 0.27, fov: 30, target: [0, 0.9, 0] },
+    top: { yaw: 0.04, pitch: 1.24, fov: 30, target: [0, 0, 0] },
+    corner: { yaw: 0.82, pitch: 0.4, fov: 30, target: [0, 0.9, 0] }
+  };
+  const home = (name) => S3.fitCam(PRESETS[name || cam], BOUNDS, S.W, S.H, 78);
+
+  /* ---------- 动画：u ∈ 0..1 的纯函数 ---------- */
+  let mode = "", u = 1;
+  const DUR = { grow: 3000, orbit: 9000 };
+  function renderAt(t) {
+    // 转到正侧面时这一年是「竖着」看的，成像比斜着看长，所以按侧向程度把镜头拉远一点，画面不会顶到底部工具栏
+    if (mode === "orbit") {
+      const yaw = PRESETS[cam].yaw + t * Math.PI * 2, h = home();
+      S.cam = Object.assign(h, { yaw, dist: h.dist * (1 + 0.4 * Math.abs(Math.sin(yaw))) });
+    }
+    u = mode === "grow" ? t : 1;
+    draw();
+  }
+
+  /* ---------- 交互 ---------- */
+  const fmt = (n) => (n >= 1e8 ? (n / 1e8).toFixed(1) + " 亿" : n >= 1e4 ? (n / 1e4).toFixed(1) + " 万" : String(n));
+  function showTip(c, x, y) {
+    tip.innerHTML = "<b>" + c.date + "（周" + WD[new Date(c.date + "T00:00:00Z").getUTCDay()] + "）</b><br>" +
+      "<span>费用</span> ¥" + c.cost.toLocaleString("zh-CN") + " · <span>Tokens</span> " + fmt(c.tokens) + "<br>" +
+      "<span>主力工具</span> " + c.tool.label + " · <span>热度</span> " + LEVEL[c.level];
+    tip.hidden = false;
+    tip.style.left = (x + 14 + tip.offsetWidth > stage.clientWidth ? x - tip.offsetWidth - 14 : x + 14) + "px";
+    tip.style.top = y + "px";
+  }
+  let lastHover = null;
+  const ctl = S3.attachControls(canvas, scene, {
+    home: () => home(),
+    onHover(o, x, y) {
+      if (o) showTip(o.data, x, y); else tip.hidden = true;
+      if (o !== lastHover) { lastHover = o; if (!raf) draw(); }       // 悬停对象变了才重建几何体（十字底色、其余柱子变淡）
+    }
+  });
+  canvas.addEventListener("pointerdown", () => stopPlay());
+
+  let raf = 0;
+  const pressed = (sel, on) => document.querySelectorAll(sel).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === on || b.dataset.metric === on || b.dataset.color === on || b.dataset.play === on)));
+  function stopPlay() { cancelAnimationFrame(raf); raf = 0; mode = ""; u = 1; pressed("[data-play]", ""); }
+  function play(m, loop) {
+    stopPlay(); ctl.stop(); mode = m; pressed("[data-play]", m);
+    const begin = performance.now();
+    (function step() {
+      const t = loop ? ((performance.now() - begin) / DUR[m]) % 1 : Math.min(1, (performance.now() - begin) / DUR[m]);
+      renderAt(t);
+      if (t < 1 || loop) raf = requestAnimationFrame(step); else stopPlay();
+    })();
+  }
+  function applyPreset(name) { stopPlay(); ctl.stop(); cam = name; pressed("[data-cam]", name); ctl.go(home(name)); }
+  function setMetric(m) { metric = m; prepare(); syncHead(); pressed("[data-metric]", m); if (!raf) draw(); }
+  function setColor(c) { colorMode = c; prepare(); syncHead(); pressed("[data-color]", c); if (!raf) draw(); }
+  function setTheme(on) {
+    PAL = THEMES[on ? "dark" : "light"];
+    document.body.classList.toggle("dark", on);
+    document.getElementById("theme").setAttribute("aria-pressed", String(on));
+    S.bg = PAL.bg; prepare(); syncHead(); if (!raf) draw();
+  }
+  function syncHead() {
+    const total = CELLS.reduce((a, c) => a + val(c), 0);
+    document.getElementById("stat").textContent = metric === "cost" ? "全年 ¥" + Math.round(total).toLocaleString("zh-CN") : "全年 " + fmt(total) + " tokens";
+    document.getElementById("peak").textContent = "峰值 " + PEAK.date.slice(5) + "（周" + WD[new Date(PEAK.date + "T00:00:00Z").getUTCDay()] + "）";
+    document.getElementById("legend").innerHTML = colorMode === "heat"
+      ? [1, 2, 3, 4].map((i) => '<span><i style="background:' + S3.css(PAL.heat[i]) + '"></i>' + LEVEL[i] + "</span>").join("")
+      : TOOLS.map((t) => '<span><i style="background:' + S3.css(PAL.tool[t.color]) + '"></i>' + t.label + "</span>").join("");
+  }
+  document.querySelector(".bar").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.cam) applyPreset(b.dataset.cam);
+    else if (b.dataset.metric) setMetric(b.dataset.metric);
+    else if (b.dataset.color) setColor(b.dataset.color);
+    else if (b.dataset.play) play(b.dataset.play, false);
+    else if (b.id === "theme") setTheme(!document.body.classList.contains("dark"));
+  });
+
+  /* ---------- 启动 ---------- */
+  prepare(); syncHead(); scene.resize();
+  const startMode = params.get("mode");
+  if (startMode && DUR[startMode]) {
+    mode = startMode; cam = "iso"; S.cam = home();
+    const fps = 30, count = Math.round(DUR[startMode] / 1000 * fps);
+    // 给 capture-frames.mjs 用：render(i) 只依赖帧号，导出的帧和交互播放逐帧一致
+    window.__film = { count, fps, mode: startMode, render(i) { renderAt(i / (count - 1)); return i; } };
+    pressed("[data-play]", startMode); pressed("[data-cam]", "iso");
+    if (params.get("u") != null) window.__film.render(Math.round(+params.get("u") * (count - 1)));
+    else if (params.get("capture") !== "1") play(startMode, true);
+  } else {
+    if (PRESETS[params.get("cam")]) cam = params.get("cam");
+    pressed("[data-cam]", cam);
+    if (metric === "tokens") pressed("[data-metric]", "tokens");
+    if (colorMode === "tool") pressed("[data-color]", "tool");
+    if (PAL === THEMES.dark) document.body.classList.add("dark"), document.getElementById("theme").setAttribute("aria-pressed", "true");
+    S.cam = home(); draw();
+    // ?hover=2026-03-14：不移动鼠标也能复现悬停画面（截图、回归对比用）
+    if (BY_DATE[params.get("hover")]) {
+      const c = BY_DATE[params.get("hover")];
+      S.hover = c.obj; draw();
+      const q = S.proj([c.wx, c.h, c.wz]);
+      showTip(c, q.x, q.y);
+    }
+    window.__film = { count: 1, fps: 1, mode: "still", render() { draw(); return 0; } };
+  }
+  window.addEventListener("resize", () => { if (!raf) draw(); });
+})();
+</script>
+</body>
+</html>

@@ -30,7 +30,7 @@
 
 **SOP 编排/门禁（目标导向）**：`frontend-review-squad` · `ui-acceptance`
 
-**能力包 / 知识 / 风格**：`frontend-design` · `shadcn` · `wireframe` · `interactive-prototype` · `create-design-system` · `icon-finder` · `no-emoji-ui` · `make-a-deck` · `huashu-design` · `make-tweakable` · `code-motion-film` · `web-perf` · `vercel-react-best-practices` · `frontend-ui-consistency` · `admin-console-design` · `photon-flow-viz` · `live-ticker-motion` · `unslop`
+**能力包 / 知识 / 风格**：`frontend-design` · `shadcn` · `wireframe` · `interactive-prototype` · `create-design-system` · `icon-finder` · `no-emoji-ui` · `make-a-deck` · `huashu-design` · `make-tweakable` · `code-motion-film` · `web-perf` · `vercel-react-best-practices` · `frontend-ui-consistency` · `admin-console-design` · `photon-flow-viz` · `live-ticker-motion` · `unslop` · `soft3d-scene`（零依赖软件 3D：可旋转 / 可点选 / 可逐帧出图的三维场景与模型，2026-12-05 入库）
 
 ## ④ 工程哲学（常驻人格）
 

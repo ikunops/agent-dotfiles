@@ -291,12 +291,16 @@ Part A 定位"症状在哪一层"、Part C 走完整根因闭环，但很多看�
 **E11. 重叠/溢出与尺寸核算：先量矩形数字，再猜原因（视觉验证"测量不目测"）**
 症状：表单输入框互相叠压 / 字段被盖 / 下拉压住后续控件；"看着是贴在一起"。
 规则：凡是"疑似重叠/溢出"的布局症状，先取矩形数字判定，再谈根因——
-用 `getBoundingClientRect()` 两两求交：`ox = min(a.right,b.right)-max(a.left,b.left)`、`oy = min(a.bottom,b.bottom)-max(a.top,b.top)`，`ox>4 && oy>4` 即真重叠（阈值 4px 滤掉边框/阴影噪声）；用数字反推"谁溢出了多少"再定位到具体元素。
+用 `getBoundingClientRect()` 两两求交：`ox = min(a.right,b.right)-max(a.left,b.left)`、`oy = min(a.bottom,b.bottom)-max(a.top,b.top)`；`ox`、`oy` 都超过 `overlap_min_px` 时进入候选，再按 `overlap_area_ratio` 判真重叠（两个参数的默认值只在 `ui-acceptance` 阈值参数表；不在本 skill 重抄）。用数字反推"谁溢出了多少"再定位到具体元素。
 必查的四个高发模式：
 - **定宽容器 + `w-fit`/inline-block 子元素**：fit-content 在 inline-block 上取 max-content 尺寸，不收缩 —— 内容宽 > 容器宽时溢出压住后续兄弟（真实案例：`div.w-40` 包 HostSelect trigger，w-40=10rem 受根字号缩放、trigger 内容 159px > 容器 126px，溢出 26px 覆盖下一输入框；修法 trigger 改 `w-full`）。判定公式：`容器宽 ≥ 子元素内容 max-content 宽` 不成立即溢出。
 - **rem 陷阱**：`w-40` 类固定 rem 宽度会随根字号缩放；同一布局在不同设备（16px vs 缩放根字号）表现不同 —— "标准机器不复发"不等于没 bug。排查时必须量 `getComputedStyle(document.documentElement).fontSize`。
 - **flex-wrap 掩盖**：`flex-wrap` 让溢出行换行，视觉无害；一旦容器加宽/减少字段使行不再换行，被掩盖的溢出立即暴露。改布局尺寸后要反查"之前被换行掩盖的行"。
 - **环境敏感必查**：根字号、视口宽度、缩放（`devicePixelRatio`/`zoom`）三者差异足以让同一个 bug 只在特定机器出现。
+**补充：CSS 作用域与分层导致的伪重叠（2026-12 实测）**
+- **同名 class 泄漏**：HTML 组件 class 被 SVG 标签复用（`.plan-name` 同时是定价卡 24px 标题与 SVG 房间名 11.5px 标签），导致标签被放大压住相邻文字。用 `getComputedStyle(el)` 对比 font-size / line-height / margin 与预期规则；修法：组件规则加父级 scope（`.plan-card .plan-name`）或 SVG class 独立命名空间。
+- **reset 特异性反杀**：`.home-page p { margin:0 }`（0,1,1）盖过 `.hero-lead { margin-top:44px }`（0,1,0），眉题 / 标题 / 正文行盒相碰。修法：零特异性 `:where(...)` reset，或提高组件规则 scope。
+- **容器背景 vs 浮层**：房间底图、卡片背景与内部内容属于容器 / 内容层级；绝对定位浮卡压住主视觉则是碰撞，移入普通流或说明"谁在谁上面、为什么"。大量内部叠层的插画可外置为单张 SVG `<img alt>` 消除 DOM 级重叠。
 收尾纪律：布局/表单改动验证 = 几何测量（脚本跑两两相交检查），不是看截图"觉得没问题"；同类表单弹窗全跑一遍同一检测。
 → 与 E8/E9 同族；延伸方法：`skills/project-cartographer/references/ui-layout-debug-method.md`（几何量化/统一度量）
 

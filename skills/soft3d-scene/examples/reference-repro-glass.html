@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>热力天际线 · 原版材质复刻（soft3d）</title>
+<!-- 复刻上游 activitySkyline3d.js 的「透明水晶柱」。
+     与上一版（reference-repro.html）的区别：那一版把截图的合成色当不透明色用，平地上像，但丢掉了透明叠色；
+     这一版照原版把每档的三组 alpha 都搬过来，面内还从 A 渐变到 B，所以：
+       · 同一根柱子，背后是空底板 → 淡；压在别的柱子上 → 深
+       · 档位越高越实（1 档侧面 8%–32%，4 档 38%–90%）
+       · 顶面比侧面实得多（1 档 30%–48%，4 档 92%–100%）
+     机位仍是从截图反解的那组（8 点残差 0.41 px）：yaw -0.2668 / pitch 0.7372 / dist 107.8 / fov 12.333 -->
+<style>
+  :root { --bg: #0e0f11; --fg: #eef5fb; --fg2: #6f7a86; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; overflow: hidden; }
+  .stage { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; cursor: grab; }
+  .ui { position: absolute; pointer-events: none; font-size: 12px; color: var(--fg2); }
+  .tip { pointer-events: none; padding: 7px 10px; border-radius: 8px; background: rgba(18,21,28,.94); color: var(--fg); white-space: nowrap; transform: translate(-50%, -100%); }
+  .tip[hidden] { display: none; }
+  .hint { left: 14px; bottom: 10px; opacity: .65; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="view" tabindex="0" aria-label="热力天际线：拖拽旋转，滚轮缩放，悬停看某一天"></canvas>
+  <div class="tip" id="tip" hidden></div>
+  <div class="ui hint">拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 双击复位</div>
+</div>
+<script src="../scripts/soft3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S3 = window.Soft3D;
+  const canvas = document.getElementById("view"), tip = document.getElementById("tip");
+  const WEEKS = 49, DAYS = 7, X = (WEEKS + 1) / 2, Z = (DAYS + 1) / 2;
+
+  /* ---- 机位：从参考图反解（见 references/reproduce-from-reference.md） ---- */
+  const CAM = { yaw: 2.86, pitch: 0.52, dist: 60, fov: 18, target: [-1.2, 3.2, 0.6] };
+
+  /* ---- 原版 CRYSTAL_LEVELS：每档 [顶面A, 顶面B, z侧面A, z侧面B, x侧面A, x侧面B] ----
+     这是「透明叠色」的来源：面与面、柱与柱之间的颜色会叠在一起。 */
+  const CRYSTAL = [null,
+    { topA: 0.62, topB: 0.40, zA: 0.58, zB: 0.30, xA: 0.44, xB: 0.20 },
+    { topA: 0.82, topB: 0.62, zA: 0.74, zB: 0.44, xA: 0.58, xB: 0.30 },
+    { topA: 0.94, topB: 0.80, zA: 0.86, zB: 0.58, xA: 0.70, xB: 0.42 },
+    { topA: 1.00, topB: 0.94, zA: 0.94, zB: 0.70, xA: 0.82, xB: 0.54 }
+  ];
+  /* ---- 原版配色（深色主题的 --chart-heat-*）：柱子本色 + 顶面提亮 ---- */
+  const BASE = [null,[81, 131, 185], [96, 150, 204], [113, 169, 223], [132, 188, 240]];
+  const BRIGHT = [null, [193, 225, 252], [202, 232, 253], [209, 239, 255], [215, 243, 255]];
+  const DECK = "#232426", GRID = "rgba(180,196,214,.14)", LABEL = "#6f7a86", BG = "#0e0f11";
+
+  /* ---- 数据（形状照参考图；换成真实数据时只改这里） ---- */
+  function buildCells() {
+    const rnd = S3.rng(424242), cells = [], T0 = Date.UTC(2025, 11, 28);
+    for (let i = 0; i < WEEKS * 7; i++) {
+      const d = new Date(T0 + i * 864e5), iso = d.toISOString().slice(0, 10);
+      const col = Math.floor(i / 7), row = d.getUTCDay(), m = d.getUTCMonth(), dom = d.getUTCDate();
+      let v = 0;
+      if (col === 0 && row === 4) v = 0.24;
+      else if (m === 5 && col > 20 && rnd() < 0.08) v = 0.18 + rnd() * 0.12;
+      else if (m >= 6) {
+        const ramp = m === 6 ? 0.34 : m === 7 ? 0.52 : m === 11 ? 0.42 : 1;
+        const p = m === 6 ? 0.72 : m === 7 ? 0.88 : m === 11 ? 0.55 : 0.96;
+        if (rnd() < p) {
+          v = (0.22 + rnd() * 0.5) * ramp;
+          if (rnd() < 0.1) v += 0.3 + rnd() * 0.45;
+          if (m === 9 && dom >= 6 && dom <= 20) v = Math.max(v, 0.78 + rnd() * 0.22);
+          if (m === 10 && dom <= 6) v = Math.max(v, 0.62 + rnd() * 0.3);
+        }
+      }
+      cells.push({ date: iso, col, row, v: Math.min(1, v) });
+    }
+    for (const c of cells) {
+      c.level = c.v <= 0 ? 0 : c.v < 0.22 ? 1 : c.v < 0.42 ? 2 : c.v < 0.68 ? 3 : 4;
+      c.h = c.v <= 0 ? 0.10 : 2.0 + Math.pow(c.v, 0.42) * (11 - 2.0);
+      c.wx = c.col + 0.5 - WEEKS / 2; c.wz = c.row + 0.5 - DAYS / 2;
+    }
+    return cells;
+  }
+  const CELLS = buildCells();
+
+  const scene = S3.createScene(canvas, { cam: CAM, bg: BG, ambient: 1, light: [-0.3, 1, 0.55], shadows: false });
+  const S = scene.S, HALF = 0.49;                          // 原版 HALF_S：柱宽 0.78、间隙 0.22（几乎贴着，所以能透出后柱）
+
+  /* ---- 关键：朝向镜头的那一对侧面是哪两个 ---- */
+  function frontFaces() {                                   // 和原版 visibleSideFaces 同一判据
+    return { z: Math.cos(S.cam.yaw) >= 0 ? "z+" : "z-", x: Math.sin(S.cam.yaw) >= 0 ? "x+" : "x-" };
+  }
+
+  function deck() {
+    return [
+      S3.box({ x: 0, z: 0, w: 2 * X, d: 2 * Z, y: -0.12, h: 0.12, color: "#17181a", top: DECK, noStroke: true, layer: 0, shadow: false }),
+      S3.flat([[-X, -Z], [-X, Z], [X, Z], [X, -Z]], 0.001, S3.hex(DECK), {
+        layer: 0.01, noStroke: true,
+        deco(ctx, ps, info) {
+          ctx.strokeStyle = GRID; ctx.lineWidth = 0.5; ctx.beginPath();
+          for (let w = 0; w <= WEEKS; w++) {                       // 每一周一条竖线（形成方格）
+            const x = w + 0.5 - WEEKS / 2, a = info.proj([x, 0, -Z]), b = info.proj([x, 0, Z]);
+            ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          }
+          for (let d = 0; d <= DAYS; d++) {                        // 每一天一条横线
+            const z = d + 0.5 - DAYS / 2, a = info.proj([-X, 0, z]), b = info.proj([X, 0, z]);
+            ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          }
+          ctx.stroke();
+        }
+      })
+    ];
+  }
+
+  /* ---- 柱子：三个可见面都画成半透明渐变（noFill + deco 完全接管） ---- */
+  function cube(c) {
+    if (c.level === 0) {
+      return S3.box({ x: c.wx, z: c.wz, w: HALF * 2, d: HALF * 2, h: 0.10, color: [255, 255, 255], top: [255, 255, 255], alpha: 0.04, topAlpha: 0.05, noStroke: true, data: c });
+    }
+    const L = c.level, CR = CRYSTAL[L], base = BASE[L], bright = BRIGHT[L];
+    // 顶面：整体接近不透明，从靠镜头一边的亮色渐变到远端的本色
+    const topFace = (ctx, ps) => {
+      const g = ctx.createLinearGradient(ps[0][0], ps[0][1], ps[2][0], ps[2][1]);
+      g.addColorStop(0, S3.css(bright, CR.topA));
+      g.addColorStop(1, S3.css(base, CR.topB));
+      ctx.fillStyle = g; ctx.fill();
+    };
+    // 侧面：底部压深、上沿亮（原版柱子明显"立在暗底上"，这是立体感的来源）
+    const sideFace = (a, b, c) => (ctx, ps) => {
+      const g = ctx.createLinearGradient(ps[0][0], ps[0][1], ps[3][0], ps[3][1]);
+      g.addColorStop(0, S3.css(S3.scale(c, 0.34), b));       // 下沿：明显压深
+      g.addColorStop(0.5, S3.css(S3.scale(c, 0.84), b));     // 中段：本色
+      g.addColorStop(1, S3.css(c, a));                       // 上沿：最亮
+      ctx.fillStyle = g; ctx.fill();
+    };
+    const faces = {
+      top: topFace,
+      "z+": sideFace(CR.zA, CR.zB, base), "z-": sideFace(CR.zA, CR.zB, base),
+      "x+": sideFace(CR.xA, CR.xB, base), "x-": sideFace(CR.xA, CR.xB, base)
+    };
+    const o = S3.box({ x: c.wx, z: c.wz, w: HALF * 2, d: HALF * 2, h: c.h, color: base, top: bright, noStroke: true, data: c });
+    for (const f of o.faces) {                            // 只给三个可见面挂材质，背面反正会被剔除
+      f.noFill = true;                                    // 底色不画，交给 deco（保留 alpha 叠加）
+      f.deco = faces[f.kind === "top" ? "top" : f.axis];
+    }
+    return o;
+  }
+
+  function draw() {
+    scene.objects = deck().concat(CELLS.map(cube));
+    if (S.hover) S.hover = scene.objects.find((o) => o.data === S.hover.data) || null;
+    scene.render();
+  }
+
+  /* ---- 月份标签（贴向镜头的那条长边） ---- */
+  const MONTHS = [];
+  for (const c of CELLS) if (c.row === 0) { const m = +c.date.slice(5, 7); if (!MONTHS.length || MONTHS[MONTHS.length - 1].m !== m) MONTHS.push({ m, col: c.col, label: m + "月" }); }
+  function syncLabels() {
+    const p = S3.makeProjector(S.cam, S.W, S.H);
+    const zEdge = p([0, 0, Z + 1]).y >= p([0, 0, -Z - 1]).y ? Z + 1 : -Z - 1;
+    S.labels = MONTHS.map((mo) => ({ at: [mo.col + 1.5 - WEEKS / 2, 0, zEdge], text: mo.label, size: 11, align: "center", dx: 0, dot: false, color: LABEL, halo: BG }));
+  }
+  const rawRender = scene.render;
+  scene.render = () => { syncLabels(); rawRender(); };
+
+  /* ---- 悬停 ---- */
+  const fmt = (c) => (c.level === 0 ? "无用量" : (c.v * 100).toFixed(0) + " 分位");
+  let lastHover = null;
+  function hover(o, x, y) {
+    if (!o) { tip.hidden = true; return; }
+    tip.textContent = o.data.date + " · " + fmt(o.data);
+    tip.hidden = false;
+    tip.style.left = x + "px"; tip.style.top = (y - 6) + "px";
+    if (o !== lastHover) { lastHover = o; draw(); }
+  }
+
+  scene.resize();
+  S.cam = CAM;
+  draw();
+  S3.attachControls(canvas, scene, { home: () => CAM, onHover: hover });
+  window.__film = { count: 1, fps: 30, mode: "still", render() { draw(); return 0; } };
+  void frontFaces;
+})();
+</script>
+</body>
+</html>

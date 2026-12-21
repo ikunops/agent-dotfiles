@@ -6,9 +6,9 @@
 
 ```text
 skills/INDEX.md                 根节点：入口、维护规则、层选择
-skills/indexes/active.md        中间节点：73 个顶层活跃技能
+skills/indexes/active.md        中间节点：74 个顶层活跃技能
 skills/indexes/library.md       中间节点：209 个库层技能，按目录分类
-skills/indexes/external.md      中间节点：11 个外部本地依赖
+skills/indexes/external.md      中间节点：12 个外部本地依赖
 skills/<skill>/SKILL.md         叶子：技能正文
 ```
 

@@ -34,3 +34,11 @@
 | `delivery-no-pseudoblock` | WorkBuddy 市场（`source=others`，`skillId=skill_2095070772061040640`） | 交付前 D1–D12 自检闸门。本机已安装，但**不是本仓自有**；`.gitignore` 排除，不进版本库。缺失不影响仓库审计。 |
 
 > 重建：在 WorkBuddy 市场重新安装该 skill。若本仓需要自有交付门禁，应在本地自建并独立登记，不要直接改市场件。
+
+## 外部兴趣卡 skill（本地依赖，不随仓库跟踪）
+
+| skill | 来源 | 说明 |
+|---|---|---|
+| `douyin-interest-card-cli` | `@open-dy/interest-card-cli`（`interest-card-cli` CLI 安装；目录内 `.interest-card-cli.json` 标 `owner=@open-dy/interest-card-cli`） | 抖音兴趣卡 CLI 编辑模式。**随 CLI 版本自动刷新，不要手改已安装副本**；`.gitignore` 排除，不进版本库。缺失不影响仓库审计。 |
+
+> 重建：`npx -y @open-dy/interest-card-cli@beta install --json`（或 `interest-card-cli skills install --agent <cursor|claude|codex|trae|workbuddy> --json`）。

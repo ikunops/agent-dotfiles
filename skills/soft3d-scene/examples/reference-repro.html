@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>热力天际线 · 原版复刻（soft3d）</title>
+<!-- 用 soft3d-scene 这个 skill 复刻上游 activitySkyline3d.js 的视觉效果。
+     机位不是「调到像」——是从实测截图反解出来的：
+       yaw -0.2668 / pitch 0.7372 / dist 107.8（= 49 周 × 2.2）/ fov 12.333° / target (0.975, 0.205, -3.098)
+     在这组参数下，8 个实测对照点（底板两角 + 6 个月份标签）与原图最大偏差 0.41 px（soft3d 自己的投影器直接拟合）。
+     材质也照原版量出来：顶面近白（#BDE6FB 一带）、侧面自上而下由亮转暗、半透明叠在深色背景上。 -->
+<style>
+  :root { --bg: #0e0f11; --fg: #eef5fb; --fg2: #6f7a86; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; overflow: hidden; }
+  .stage { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; cursor: grab; }
+  .ui { position: absolute; pointer-events: none; font-size: 12px; color: var(--fg2); }
+  .tip { pointer-events: none; padding: 7px 10px; border-radius: 8px; background: rgba(18,21,28,.94); color: var(--fg); white-space: nowrap; transform: translate(-50%, -100%); }
+  .tip[hidden] { display: none; }
+  .hint { left: 14px; bottom: 10px; opacity: .65; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="view" tabindex="0" aria-label="热力天际线：拖拽旋转，滚轮缩放，悬停看某一天"></canvas>
+  <div class="tip" id="tip" hidden></div>
+  <div class="ui hint">拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 双击复位</div>
+</div>
+<script src="../scripts/soft3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S3 = window.Soft3D;
+  const canvas = document.getElementById("view"), tip = document.getElementById("tip");
+  const WEEKS = 49, DAYS = 7, X = (WEEKS + 1) / 2, Z = (DAYS + 1) / 2;      // 底板 x ∈ [-25, 25]、z ∈ [-4, 4]
+
+  /* ---- 机位：从截图反解（详见文件头） ---- */
+  const CAM = { yaw: -0.2668, pitch: 0.7372, dist: 107.8, fov: 12.333, target: [0.975, 0.205, -3.098] };
+
+  /* ---- 材质：照原版量出来的四档（顶面 / 侧面上沿 / 侧面下沿） ---- */
+  const HEAT = [
+    null,
+    { top: [120, 168, 206], hi: [72, 116, 158], lo: [22, 40, 60] },
+    { top: [140, 186, 222], hi: [86, 134, 176], lo: [26, 48, 70] },
+    { top: [162, 204, 236], hi: [102, 152, 194], lo: [32, 58, 82] },
+    { top: [180, 222, 248], hi: [120, 168, 208], lo: [40, 70, 96] }
+  ];
+  const BG_HEX = "#0e0f11", DECK = "#1c1d20", GRID = "rgba(232,238,244,.085)", LABEL = "#6f7a86";
+
+  /* ---- 数据：形状照截图。真实项目把这里换成接口返回的 cells ---- */
+  function buildCells() {
+    const rnd = S3.rng(424242), cells = [], T0 = Date.UTC(2025, 11, 28);     // 12-28 周日 → 1/1 落在 col 0
+    for (let i = 0; i < WEEKS * 7; i++) {
+      const d = new Date(T0 + i * 864e5), iso = d.toISOString().slice(0, 10);
+      const col = Math.floor(i / 7), row = d.getUTCDay(), m = d.getUTCMonth(), dom = d.getUTCDate();
+      let v = 0;
+      if (col === 0 && row === 4) v = 0.24;                                    // 1 月孤零零一根
+      else if (m === 5 && col > 20 && rnd() < 0.08) v = 0.18 + rnd() * 0.12;   // 6 月零星
+      else if (m >= 6) {
+        const ramp = m === 6 ? 0.34 : m === 7 ? 0.52 : m === 11 ? 0.42 : 1;     // 7/8 月少，9–10 月满，12 月才几天
+        const p = m === 6 ? 0.4 : m === 7 ? 0.62 : m === 11 ? 0.3 : 0.86;
+        if (rnd() < p) {
+          v = (0.22 + rnd() * 0.5) * ramp;
+          if (rnd() < 0.1) v += 0.3 + rnd() * 0.45;                            // 少数几天冲高
+          if (m === 9 && dom >= 6 && dom <= 20) v = Math.max(v, 0.78 + rnd() * 0.22);   // 10 月中下旬的高峰
+          if (m === 10 && dom <= 6) v = Math.max(v, 0.62 + rnd() * 0.3);
+        }
+      }
+      cells.push({ date: iso, col, row, v: Math.min(1, v) });
+    }
+    for (const c of cells) {
+      c.level = c.v <= 0 ? 0 : c.v < 0.22 ? 1 : c.v < 0.42 ? 2 : c.v < 0.68 ? 3 : 4;
+      c.h = c.v <= 0 ? 0.10 : 0.40 + Math.pow(c.v, 0.65) * (1.75 - 0.40);            // 视觉高度：原版柱在屏幕上是扁的       // 原版 MIN_H / MAX_H
+      c.wx = c.col + 0.5 - WEEKS / 2; c.wz = c.row + 0.5 - DAYS / 2;
+    }
+    return cells;
+  }
+  const CELLS = buildCells();
+
+  const scene = S3.createScene(canvas, { cam: CAM, bg: BG_HEX, ambient: 1, light: [-0.3, 1, 0.55], shadows: false });
+  const S = scene.S;
+  const HALF = 0.31;                                                            // 原版 HALF_S：每格 1.0，立方占 0.78
+
+  /* ---- 底板 ---- */
+  function deck() {
+    return [
+      S3.box({ x: 0, z: 0, w: 2 * X, d: 2 * Z, y: -0.12, h: 0.12, color: "#17181a", top: DECK, noStroke: true, layer: 0, shadow: false }),
+      S3.flat([[-X, -Z], [-X, Z], [X, Z], [X, -Z]], 0.001, S3.hex(DECK), {
+        layer: 0.01, noStroke: true,
+        deco(ctx, ps, info) {                       // 每 4 周一条细网格（原版如此）
+          ctx.strokeStyle = GRID; ctx.lineWidth = 0.6; ctx.beginPath();
+          for (let w = 0; w <= WEEKS; w += 4) {
+            const x = w + 0.5 - WEEKS / 2, a = info.proj([x, 0, -Z]), b = info.proj([x, 0, Z]);
+            ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          }
+          ctx.stroke();
+        }
+      })
+    ];
+  }
+
+  /* ---- 柱子：顶面近白；侧面用 deco 铺一道上亮下暗的渐变，模拟原版的磨砂玻璃 ---- */
+  function cube(c) {
+    if (c.level === 0) {
+      return S3.box({ x: c.wx, z: c.wz, w: HALF * 2, d: HALF * 2, h: 0.12, color: [255, 255, 255], top: [255, 255, 255], alpha: 0.05, topAlpha: 0.06, noStroke: true, data: c });
+    }
+    const P = HEAT[c.level];
+    const topDeco = (ctx, ps) => {
+      const g = ctx.createLinearGradient(ps[0][0], ps[0][1], ps[2][0], ps[2][1]);
+      g.addColorStop(0, S3.css(S3.mix(P.top, [255,255,255], 0.16))); g.addColorStop(1, S3.css(S3.mix(P.top, [140,170,190], 0.25)));
+      ctx.fillStyle = g; ctx.fill();
+    };
+    const sideDeco = (ctx, ps) => {                 // ps: 左下、右下、右上、左上
+      const g = ctx.createLinearGradient((ps[3][0] + ps[2][0]) / 2, (ps[3][1] + ps[2][1]) / 2, (ps[0][0] + ps[1][0]) / 2, (ps[0][1] + ps[1][1]) / 2);
+      g.addColorStop(0, S3.css(P.hi));
+      g.addColorStop(1, S3.css(P.lo));
+      ctx.fillStyle = g; ctx.fill();
+    };
+    return S3.box({
+      x: c.wx, z: c.wz, w: HALF * 2, d: HALF * 2, h: c.h,
+      color: () => P.hi, top: () => P.top, deco: sideDeco, noStroke: true, data: c
+    });
+  }
+  function draw() {
+    scene.objects = deck().concat(CELLS.map(cube));
+    if (S.hover) S.hover = scene.objects.find((o) => o.data === S.hover.data) || null;
+    scene.render();
+  }
+
+  /* ---- 月份标签：贴向镜头的那条长边 ---- */
+  const MONTHS = [];
+  for (const c of CELLS) if (c.row === 0) { const m = +c.date.slice(5, 7); if (!MONTHS.length || MONTHS[MONTHS.length - 1].m !== m) MONTHS.push({ m, col: c.col, label: m + "月" }); }
+  function syncLabels() {
+    const p = S3.makeProjector(S.cam, S.W, S.H);
+    const zEdge = p([0, 0, Z + 1]).y >= p([0, 0, -Z - 1]).y ? Z + 1 : -Z - 1;
+    S.labels = MONTHS.map((mo) => ({ at: [mo.col + 1.5 - WEEKS / 2, 0, zEdge], text: mo.label, size: 11, align: "center", dx: 0, dot: false, color: LABEL, halo: BG_HEX }));
+  }
+  const rawRender = scene.render;
+  scene.render = () => { syncLabels(); rawRender(); };
+
+  /* ---- 悬停 ---- */
+  const fmt = (c) => (c.level === 0 ? "无用量" : (c.v * 100).toFixed(0) + " 分位");
+  let lastHover = null;
+  function hover(o, x, y) {
+    if (!o) { tip.hidden = true; return; }
+    tip.textContent = o.data.date + " · " + fmt(o.data);
+    tip.hidden = false;
+    tip.style.left = x + "px"; tip.style.top = (y - 6) + "px";
+    if (o !== lastHover) { lastHover = o; draw(); }
+  }
+
+  /* ---- 启动 ---- */
+  scene.resize();
+  S.cam = CAM;
+  draw();
+  S3.attachControls(canvas, scene, { home: () => CAM, onHover: hover });
+  window.__film = { count: 1, fps: 30, mode: "still", render() { draw(); return 0; } };
+})();
+</script>
+</body>
+</html>

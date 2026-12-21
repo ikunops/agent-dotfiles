@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>soft3d 起步骨架</title>
+<!-- 最小可运行的 soft3d 场景：地面 + 两栋楼 + 一棵树，能拖拽旋转、缩放、点选，并挂好了逐帧导出接口。
+     新项目从这一页开始改：把「1. 场景」换成你的数据，把「2. 机位」换成你要的镜头。 -->
+<style>
+  html, body { height: 100%; margin: 0; background: #eef2f6; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="可旋转的三维场景"></canvas>
+<script src="../scripts/soft3d.js"></script>
+<script>
+const S3 = window.Soft3D, canvas = document.getElementById("view");
+
+// 1. 场景 = 一份几何体数组。颜色是 [r,g,b]，坐标单位就是你的业务单位（这里是米）；带 data 的物体才能被点中。
+const scene = S3.createScene(canvas, { bg: "#eef2f6" });
+scene.objects = [
+  S3.flat([[-14, -10], [-14, 10], [14, 10], [14, -10]], 0, [178, 206, 160]),                       // 地面：[[x,z]…], 高度, 颜色
+  S3.box({ x: -5, z: 0, w: 4, d: 4, h: 9, color: [214, 196, 170], data: { name: "A 座" } }),         // 长方体：中心 x/z，宽 w，深 d，高 h
+  S3.box({ x: 2, z: -2, w: 5, d: 3.4, h: 6, color: [176, 190, 204], data: { name: "B 座" } }),
+  S3.cylinder({ x: 6, z: 4, r: 0.35, h: 2.2, color: [124, 92, 66] }),                                // 圆柱：树干
+  S3.cone({ x: 6, z: 4, r: 1.7, h: 3.2, y: 2, color: [84, 150, 96] })                               // 圆锥：树冠
+];
+scene.S.labels = [{ at: [-5, 9.4, 0], text: "A 座" }, { at: [2, 6.4, -2], text: "B 座" }];         // 标签：钉在世界坐标上，永远面向镜头
+
+// 2. 机位 = { yaw 水平角, pitch 俯仰角, dist 距离, fov 镜头视场角(度), target 注视点 }。fitCam 自动算 dist，把包围盒装进画面。
+scene.S.cam = S3.fitCam({ yaw: 0.6, pitch: 0.6, fov: 36, target: [0, 2, 0] }, [[-14, 0, -10], [14, 9, 10]], scene.S.W, scene.S.H, 40);
+scene.render();
+
+// 3. 交互：拖拽旋转、右键 / Shift 拖拽平移、滚轮缩放、双击复位。点中带 data 的物体会在 onSelect 里拿到它。
+S3.attachControls(canvas, scene, {
+  home: () => scene.S.cam,
+  onSelect: (o) => { if (o) console.log("点中了", o.data.name); }
+});
+
+// 4. 逐帧导出接口：capture-frames.mjs 只认 window.__film = { count, fps, render(i) }。没有动画时就只有这 1 帧。
+window.__film = { count: 1, fps: 30, mode: "still", render() { scene.render(); return 0; } };
+</script>
+</body>
+</html>

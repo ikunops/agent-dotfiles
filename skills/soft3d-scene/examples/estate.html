@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>云栖花园 · 小区效果模型（soft3d 示例）</title>
+<!-- 用 soft3d.js 做的「小区楼盘效果模型」。
+     它是这套方法论的通用性测试：和热力天际线完全是另一类场景（建筑、道路、水面、树、车、日照阴影），
+     但用的是同一个引擎、同一条流水线。
+     画面是时间 u（0..1）的纯函数：renderAt(u) 里不读时钟、不用随机，所以既能交互播放，也能逐帧导出后合成视频。
+     URL 参数：?mode=fly|grow|sun 选动画；?night=1 夜景；?capture=1 只挂出 window.__film 不自动播放（给导出脚本用）。 -->
+<style>
+  :root { --fg:#1d2430; --fg2:#5b6675; --line:rgba(29,36,48,.12); --card:rgba(255,255,255,.9); --pri:#1d2430; --acc:#0f8a72; }
+  html,body { height:100%; margin:0; }
+  body { font:13px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:var(--fg); background:#e3ecf4; overflow:hidden; }
+  .stage { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; outline:none; touch-action:none; cursor:grab; }
+  .ui { position:absolute; pointer-events:none; }
+  .ui > * { pointer-events:auto; }
+  .head { left:22px; top:18px; }
+  .head h1 { margin:0; font-size:19px; font-weight:650; letter-spacing:.02em; }
+  .head p { margin:2px 0 0; color:var(--fg2); font-size:12px; }
+  .panel { left:22px; top:74px; width:236px; background:var(--card); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:12px; padding:12px 12px 10px; box-shadow:0 8px 24px rgba(20,30,50,.10); }
+  .panel h2 { margin:0 0 7px; font-size:12px; font-weight:600; color:var(--fg2); }
+  .panel h2 + h2 { margin-top:11px; }
+  .grp { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:12px; padding:5px 10px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--fg); cursor:pointer; }
+  button:hover { border-color:rgba(29,36,48,.4); }
+  button[aria-pressed="true"] { background:var(--pri); color:#fff; border-color:var(--pri); }
+  button.play { border-color:var(--acc); color:var(--acc); }
+  button.play[aria-pressed="true"] { background:var(--acc); color:#fff; }
+  label.ctl { display:block; margin-top:9px; font-size:12px; color:var(--fg2); }
+  label.ctl input { width:100%; margin:4px 0 0; accent-color:var(--acc); }
+  .tip { position:absolute; pointer-events:none; max-width:230px; padding:7px 10px; border-radius:8px; background:rgba(29,36,48,.94); color:#fff; font-size:12px; line-height:1.5; transform:translate(12px,-50%); white-space:nowrap; }
+  .tip[hidden] { display:none; }
+  .tip b { font-weight:600; }
+  .tip span { opacity:.78; }
+  .card { right:22px; top:18px; width:232px; background:var(--card); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:12px; padding:13px 14px; box-shadow:0 8px 24px rgba(20,30,50,.10); }
+  .card[hidden] { display:none; }
+  .card h3 { margin:0 0 2px; font-size:15px; font-weight:650; }
+  .card .sub { color:var(--fg2); font-size:12px; margin-bottom:8px; }
+  .card dl { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; margin:0; }
+  .card dt { color:var(--fg2); }
+  .card dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+  .card .x { position:absolute; right:9px; top:8px; border:0; background:none; color:var(--fg2); font-size:15px; padding:2px 6px; cursor:pointer; }
+  .hint { left:22px; bottom:16px; font-size:12px; color:var(--fg2); }
+  body.night { --fg:#e6ebf2; --fg2:#a4aebb; --line:rgba(230,235,242,.14); --card:rgba(22,28,38,.86); --pri:#e6ebf2; background:#141b26; }
+  body.night button { background:transparent; color:var(--fg); }
+  body.night button[aria-pressed="true"] { background:var(--pri); color:#141b26; border-color:var(--pri); }
+  body.night button.play { color:#5fd3b8; border-color:rgba(95,211,184,.5); }
+  body.night button.play[aria-pressed="true"] { background:#0f8a72; color:#fff; }
+  /* 窄屏：面板收成一个按钮（否则会盖住小区的西半边），点开时浮在画面上 */
+  #panelToggle { display:none; position:absolute; left:22px; top:74px; }
+  body.compact #panelToggle { display:inline-block; }
+  body.compact .panel { display:none; }
+  body.compact .panel.open { display:block; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="view" tabindex="0" aria-label="云栖花园小区三维效果模型：拖拽旋转，滚轮缩放，点击楼栋看信息"></canvas>
+  <div class="tip" id="tip" hidden></div>
+  <aside class="ui card" id="card" hidden aria-live="polite"></aside>
+  <div class="ui head"><h1>云栖花园</h1><p>小区效果模型 · 8 栋住宅 / 沿街商业 / 幼儿园 · 软件渲染，无 WebGL</p></div>
+  <button type="button" id="panelToggle" aria-expanded="false" aria-controls="panel">控制面板</button>
+  <div class="ui panel" id="panel">
+    <h2>机位</h2>
+    <div class="grp" id="cams">
+      <button type="button" data-cam="bird" aria-pressed="true">鸟瞰</button>
+      <button type="button" data-cam="eye">人视</button>
+      <button type="button" data-cam="iso">轴测</button>
+      <button type="button" data-cam="top">顶视</button>
+    </div>
+    <h2>镜头动画</h2>
+    <div class="grp" id="anim">
+      <button type="button" class="play" data-play="fly">镜头漫游</button>
+      <button type="button" class="play" data-play="grow">楼栋生长</button>
+      <button type="button" class="play" data-play="sun">日照推移</button>
+    </div>
+    <h2>环境</h2>
+    <div class="grp"><button type="button" id="night" aria-pressed="false">夜景</button></div>
+    <label class="ctl">太阳时刻 <b id="hourTxt">15:00</b>
+      <input id="hour" type="range" min="6" max="18" step="0.25" value="15" aria-label="太阳时刻">
+    </label>
+  </div>
+  <div class="ui hint">拖拽旋转 · 右键 / Shift 拖拽平移 · 滚轮缩放 · 双击复位 · 点楼栋看信息</div>
+</div>
+<script src="../scripts/soft3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S3 = window.Soft3D, H = S3.hex;
+  const params = new URLSearchParams(location.search);
+  const canvas = document.getElementById("view");
+  const tip = document.getElementById("tip"), card = document.getElementById("card");
+
+  // 调色板：白天 / 夜景各一套。换成别的小区只改这里和下面的 TOWERS。
+  const PAL = {
+    day: { bg: "#e3ecf4", outer: "#ccd7c5", grass: "#93bf7d", lawn: "#a5cf8c", road: "#70757d", mark: "#f1efe4", walk: "#ddd8ce", plaza: "#e9e2d4", lake: "#7cb7d8", rim: "#d3dacf",
+      wall: ["#ece5d8", "#e1e6ea", "#eadcc6"], accent: "#b5a68d", roof: "#8d9097", glass: "#7e98ae", glassDark: "#5b7690", glassLit: "#ffd58a", rail: "#f6f3ec",
+      shop: ["#f1e4d0", "#e7dfd0", "#f3ead9"], awning: ["#d9695a", "#5b8fb9", "#e0a446", "#6aa88a"], kg: "#f3dcc4", kgRoof: ["#d9695a", "#e0a446", "#5b8fb9"],
+      trunk: "#8a6a4e", leaf: ["#5f9d5a", "#76ae64", "#4f8f57", "#86b96b"], lamp: "#5d636b", lampTop: "#f3eee0",
+      car: ["#d9534f", "#3f78b5", "#ececec", "#2f343b", "#c9a24a"], pillar: "#d9d2c3", text: "#1d2430", halo: "rgba(255,255,255,.85)" },
+    night: { bg: "#141b26", outer: "#1a222e", grass: "#243a2c", lawn: "#27412f", road: "#262b33", mark: "#6b7078", walk: "#343941", plaza: "#3a3d44", lake: "#1f3f5c", rim: "#2c3a40",
+      wall: ["#5b6272", "#535b6c", "#625f6a"], accent: "#3d4352", roof: "#30353f", glass: "#2b3340", glassDark: "#2b3340", glassLit: "#ffd58a", rail: "#6a7080",
+      shop: ["#5a5466", "#4f4d5e", "#605a68"], awning: ["#8a3f38", "#2f5578", "#9a6a2c", "#356452"], kg: "#5f5566", kgRoof: ["#8a3f38", "#9a6a2c", "#2f5578"],
+      trunk: "#3a2f28", leaf: ["#234a30", "#2b5636", "#1f4430", "#33603a"], lamp: "#3c414a", lampTop: "#ffe9a8",
+      car: ["#7a2f2d", "#24446b", "#7c7f85", "#1c2026", "#6d5a2c"], pillar: "#5b5f6b", text: "#e6ebf2", halo: "rgba(20,27,38,.85)" }
+  };
+  let P = PAL.day;
+
+  // 楼栋表：x、z 是中心（米），fl 层数（层高 3m），w 面宽，d 进深。data 是点开之后给买家看的信息。
+  const TOWERS = [
+    { id: "1#", x: -150, z: 62, fl: 24, w: 34, d: 18, tone: 0, units: "两梯四户", area: "89–118㎡", price: 23600 },
+    { id: "2#", x: -50, z: 62, fl: 26, w: 34, d: 18, tone: 1, units: "两梯四户", area: "98–128㎡", price: 24100 },
+    { id: "3#", x: 50, z: 62, fl: 26, w: 34, d: 18, tone: 2, units: "两梯四户", area: "98–128㎡", price: 24300 },
+    { id: "4#", x: 150, z: 62, fl: 24, w: 34, d: 18, tone: 0, units: "两梯四户", area: "89–118㎡", price: 23800 },
+    { id: "5#", x: -150, z: -72, fl: 30, w: 34, d: 18, tone: 1, units: "两梯三户", area: "118–143㎡", price: 25200 },
+    { id: "6#", x: -50, z: -72, fl: 33, w: 36, d: 19, tone: 0, units: "两梯两户", area: "143–168㎡", price: 26900 },
+    { id: "7#", x: 50, z: -72, fl: 33, w: 36, d: 19, tone: 2, units: "两梯两户", area: "143–168㎡", price: 26900 },
+    { id: "8#", x: 150, z: -72, fl: 30, w: 34, d: 18, tone: 1, units: "两梯三户", area: "118–143㎡", price: 25500 }
+  ];
+  const FH = 3;                                   // 层高
+  // 每帧重建一遍场景的所有东西。面数只有两三千，重建比维护增量简单得多，也不容易出错。
+  const rnd = S3.rng(20261205);
+  const TREES = [];
+  (function placeTrees() {
+    // 行道树（南侧主路北边一排、中轴两侧）、花园里的树：位置在加载时定一次，之后每帧复用。
+    for (let x = -228; x <= 228; x += 15.5) if (Math.abs(x) > 14) TREES.push([x, 115.2, 0.9 + rnd() * 0.25]);
+    for (let z = 40; z <= 108; z += 12) { TREES.push([-9.5, z, 0.85 + rnd() * 0.2]); TREES.push([9.5, z, 0.85 + rnd() * 0.2]); }
+    for (let i = 0; i < 74; i++) {
+      const x = -214 + rnd() * 428, z = -150 + rnd() * 300;
+      if (Math.hypot(x + 40, z + 4) < 36 || Math.hypot(x - 58, z + 8) < 22 || (Math.abs(x) < 11 && z > 28)) continue;   // 不种在湖里、会所里、中轴上
+      // 也不种在楼身和它的入户平台上
+      if (TOWERS.some((b) => Math.abs(x - b.x) < b.w / 2 + 9 && Math.abs(z - b.z) < b.d / 2 + 11)) continue;
+      if (x > 14 && x < 212 && z > 92 && z < 114) continue;                       // 沿街商业
+      if (x < -150 && x > -214 && z > 78 && z < 124) continue;                    // 幼儿园（它自己的树在下面单独种）
+      if (Math.abs(z) > 108 || Math.abs(x) > 206) continue;                       // 环路上
+      TREES.push([x, z, 0.8 + rnd() * 0.55]);
+    }
+    for (let i = 0; i < 14; i++) TREES.push([-196 + rnd() * 56, 84 + rnd() * 34, 0.7 + rnd() * 0.3]);   // 幼儿园周围
+  })();
+  const LAKE = (function () { const a = []; for (let i = 0; i < 14; i++) { const t = (i / 14) * Math.PI * 2, r = 24 + rnd() * 8; a.push([-40 + Math.cos(t) * r * 1.25, -4 + Math.sin(t) * r * 0.8]); } return a; })();
+
+  // 机位预设。fov 就是「镜头」：轴测用 13° 的长焦 + 很远的距离，透视变形几乎消失，接近等轴测图；人视用 62° 广角。
+  // 转台相机离地高度 = target.y + dist · sin(pitch)，所以人视要把 target 压到地面以下，镜头才落在 2 米高左右。
+  const PRESETS = {
+    bird: { yaw: 0.72, pitch: 0.92, dist: 820, fov: 38, target: [0, 0, 0] },
+    eye: { yaw: 0.04, pitch: 0.045, dist: 112, fov: 62, target: [0, -3.3, 42] },
+    iso: { yaw: 0.62, pitch: 0.58, dist: 2700, fov: 13, target: [0, 0, 0] },
+    top: { yaw: 0, pitch: 1.5, dist: 640, fov: 38, target: [0, 0, 0] }
+  };
+  const BOUNDS = [[-250, 0, -170], [250, 112, 170]];
+  // 镜头漫游的关键帧：东南角高空 → 朝大门俯冲 → 2 米高穿过大门沿中轴往里看 → 拉升起绕中央花园转 → 西南角高空。
+  const FLY = [
+    { t: 0, cam: { yaw: 0.95, pitch: 0.98, dist: 930, fov: 36, target: [0, 0, 0] } },
+    { t: 0.24, cam: { yaw: 0.26, pitch: 0.4, dist: 430, fov: 40, target: [0, 12, 92] } },
+    { t: 0.46, cam: { yaw: 0.03, pitch: 0.045, dist: 140, fov: 58, target: [0, -4.5, 14] } },
+    { t: 0.72, cam: { yaw: -0.72, pitch: 0.3, dist: 270, fov: 46, target: [0, 14, -18] } },
+    { t: 1, cam: { yaw: -1.05, pitch: 0.92, dist: 880, fov: 36, target: [0, 0, 0] } }
+  ];
+  const DUR = { fly: 16000, grow: 8000, sun: 10000 };
+
+  // 太阳：6 点从东边（+x）升起，12 点在南边（+z）最高约 60°，18 点在西边落下。返回「指向太阳」的单位向量。
+  function sunAt(hour) {
+    const a = ((hour - 6) / 12) * Math.PI, e = Math.sin(a) * 1.05;
+    return [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a) * 0.8 + 0.05];
+  }
+  // hash 确定性的「伪随机」：同一栋楼的同一扇窗，每次打开、每一帧亮不亮都一样。
+  const hash = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
+
+  /* ---------- 场景构件 ---------- */
+  function tower(b, k) {
+    const h = Math.max(1.2, b.fl * FH * k), wall = H(P.wall[b.tone]), seed = b.x * 0.7 + b.z;
+    const win = () => (i, j) => P === PAL.night
+      ? (hash(i * 131 + j * 17 + seed) < 0.56 ? H(P.glassLit) : H(P.glass))
+      : (hash(i * 17 + j * 131 + seed) < 0.14 ? H(P.glassDark) : H(P.glass));
+    // 窗格铺在四个侧面上。太远、窗格小于 2.5px 时 grid 会拒绝绘制，这时改铺一层淡淡的玻璃色，楼面才不会突然「变素」。
+    const deco = (ctx, ps, info) => {
+      const f = info.f, across = f.axis === "z+" || f.axis === "z-" ? b.w : b.d;
+      if (!S3.grid(ctx, ps, Math.max(2, Math.round(across / 4.2)), Math.max(1, Math.round(h / FH)), win(), null)) {
+        ctx.fillStyle = S3.css(S3.mix(wall, H(P.glass), 0.5), 0.55); ctx.fill();
+      }
+    };
+    const parts = [S3.box({ x: b.x, z: b.z, w: b.w, d: b.d, y: 0, h, color: wall, top: S3.mix(wall, [255, 255, 255], 0.1), deco })];
+    // 南立面三条竖向的阳台：每层一条浅色的栏板横带
+    for (const ox of [-b.w / 2 + 5.5, 0, b.w / 2 - 5.5]) {
+      parts.push(S3.box({ x: b.x + ox, z: b.z + b.d / 2 + 0.7, w: 5, d: 1.4, y: 0, h, color: S3.mix(wall, [255, 255, 255], 0.16),
+        deco: (ctx, ps) => S3.grid(ctx, ps, 1, Math.max(1, Math.round(h / FH)), () => H(P.rail), [0, 0.56]) }));
+    }
+    if (k >= 0.999) {
+      parts.push(S3.box({ x: b.x, z: b.z, w: b.w + 0.9, d: b.d + 0.9, y: h, h: 1.1, color: H(P.accent) }));            // 女儿墙
+      parts.push(S3.box({ x: b.x + 2, z: b.z - 1, w: 7, d: 5, y: h + 1.1, h: 3.4, color: S3.mix(wall, [0, 0, 0], 0.14) })); // 出屋顶的楼梯间
+      if (b.fl >= 30) parts.push(S3.cylinder({ x: b.x - 10, z: b.z, r: 1.9, y: h + 1.1, h: 3, seg: 8, color: H(P.roof) })); // 高层才有水箱
+    }
+    return S3.group(parts, { data: Object.assign({ kind: "tower", name: b.id + " 栋", top: h }, b) });
+  }
+  function gable(x, z, w, d, y, h, color) {
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y1 = y + h, F = S3.face;
+    return S3.obj([
+      F([[x0, y, z1], [x1, y, z1], [x1, y1, z], [x0, y1, z]], color, { kind: "side" }),
+      F([[x1, y, z0], [x0, y, z0], [x0, y1, z], [x1, y1, z]], S3.mix(color, [0, 0, 0], 0.12), { kind: "side" }),
+      F([[x1, y, z1], [x1, y, z0], [x1, y1, z]], S3.mix(color, [0, 0, 0], 0.06), { kind: "side" }),
+      F([[x0, y, z0], [x0, y, z1], [x0, y1, z]], S3.mix(color, [0, 0, 0], 0.06), { kind: "side" })
+    ], [x, y, z], {});
+  }
+  function tree(x, z, s) {
+    const leaf = H(P.leaf[Math.floor(hash(x * 3.1 + z) * P.leaf.length)]);
+    return S3.group([
+      S3.cylinder({ x, z, r: 0.45 * s, y: 0, h: 2.2 * s, seg: 5, color: H(P.trunk) }),
+      S3.cone({ x, z, r: 2.7 * s, y: 1.5 * s, h: 2.7 * s, seg: 6, color: S3.mix(leaf, [0, 0, 0], 0.1), apexDown: true }),
+      S3.cone({ x, z, r: 2.7 * s, y: 4.2 * s, h: 3.4 * s, seg: 6, color: leaf })
+    ], {});
+  }
+  function lamp(x, z) {
+    return S3.group([
+      S3.cylinder({ x, z, r: 0.16, y: 0, h: 6, seg: 5, color: H(P.lamp) }),
+      S3.box({ x, z, w: 1.1, d: 0.5, y: 5.9, h: 0.45, color: H(P.lampTop) })
+    ], {});
+  }
+  function car(x, z, alongX, color) {
+    const w = alongX ? 4.4 : 1.8, d = alongX ? 1.8 : 4.4, cw = alongX ? 2.3 : 1.55, cd = alongX ? 1.55 : 2.3;
+    return S3.group([
+      S3.box({ x, z, w, d, y: 0.3, h: 0.95, color }),
+      S3.box({ x, z, w: cw, d: cd, y: 1.25, h: 0.65, color: S3.mix(color, [255, 255, 255], 0.35) })
+    ], {});
+  }
+  const R = (x0, z0, x1, z1) => [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
+  const circle = (cx, cz, r, n) => { const a = []; for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; a.push([cx + Math.cos(t) * r, cz + Math.sin(t) * r]); } return a; };
+
+  /* ---------- 组装整座小区 ----------
+   * g 是生长进度（0..1），clock 是秒（车用）。楼的高度只看 g：这样「日照推移」「镜头漫游」这类只动时间、不动楼的动画，楼才是完整的。
+   * layer 决定绘制的大先后：-1 场外地面 → 0 草地 → 0.02 道路 → 0.03 标线 / 人行道 → 0.04 铺装 → 0.05 水面 → 0.5 影子 → 1 立起来的东西。
+   */
+  function build(g, clock) {
+    const objs = [], labels = [];
+    objs.push(S3.flat(R(-5000, -5000, 5000, 5000), -0.05, H(P.outer), { layer: -1 }));   // 场外地面要盖满整个人视视野，否则远处会露出画布底色
+    objs.push(S3.flat(R(-240, -160, 240, 160), 0, H(P.grass)));
+    objs.push(S3.flat(R(-112, -42, 112, 26), 0.01, H(P.lawn), { layer: 0.01 }));
+    for (const r of [R(-240, 118, 240, 130), R(-240, -132, 240, -120), R(-232, -160, -220, 160), R(220, -160, 232, 160)]) objs.push(S3.flat(r, 0.05, H(P.road), { layer: 0.02 }));
+    for (let x = -236; x < 236; x += 12) { objs.push(S3.flat(R(x, 123.7, x + 6, 124.3), 0.06, H(P.mark), { layer: 0.03 })); objs.push(S3.flat(R(x, -126.3, x + 6, -125.7), 0.06, H(P.mark), { layer: 0.03 })); }
+    for (let z = -116; z < 116; z += 12) { objs.push(S3.flat(R(-226.3, z, -225.7, z + 6), 0.06, H(P.mark), { layer: 0.03 })); objs.push(S3.flat(R(225.7, z, 226.3, z + 6), 0.06, H(P.mark), { layer: 0.03 })); }
+    objs.push(S3.flat(R(-240, 111, 240, 118), 0.07, H(P.walk), { layer: 0.03 }));            // 主路人行道
+    objs.push(S3.flat(R(-6, 22, 6, 118), 0.08, H(P.walk), { layer: 0.035 }));                // 中轴步道
+    objs.push(S3.flat(circle(0, 4, 24, 20), 0.09, H(P.plaza), { layer: 0.04 }));              // 中央广场
+    objs.push(S3.flat(LAKE.map((p) => [-40 + (p[0] + 40) * 1.07, -4 + (p[1] + 4) * 1.07]), 0.1, H(P.rim), { layer: 0.045 }));
+    objs.push(S3.flat(LAKE, 0.11, H(P.lake), { layer: 0.05 }));
+    for (const b of TOWERS) objs.push(S3.flat(R(b.x - b.w / 2 - 6, b.z - b.d / 2 - 6, b.x + b.w / 2 + 6, b.z + b.d / 2 + 8), 0.09, H(P.plaza), { layer: 0.04 }));
+
+    TOWERS.forEach((b, i) => {
+      const k = S3.easeInOut(clamp01((g - i * 0.055) / 0.42));
+      objs.push(tower(b, k));
+      if (k > 0.98) labels.push({ text: b.id, at: [b.x, b.fl * FH + 8.5, b.z], color: P.text, halo: P.halo, bold: true, size: 12, align: "center", dx: 0, dy: -9 });
+    });
+
+    // 沿街商业：主路北边一排两层小店，每间一个颜色的雨棚
+    for (let i = 0; i < 11; i++) {
+      const x = 28 + i * 17, k = S3.easeInOut(clamp01((g - 0.5 - i * 0.025) / 0.3));
+      if (k < 0.02) continue;
+      objs.push(S3.group([
+        S3.box({ x, z: 104, w: 16, d: 12, y: 0, h: 8.2 * k, color: H(P.shop[i % 3]),
+          deco: (ctx, ps, info) => S3.grid(ctx, ps, 4, 2, (c, r2) => (r2 === 0 && info.f.axis === "z+" ? H(night() ? P.glassLit : P.glass) : H(P.glass)), [0.12, 0.2]) }),
+        S3.box({ x, z: 110.9, w: 14, d: 1.8, y: 3.2 * k, h: 0.3, color: H(P.awning[i % 4]) })
+      ], { data: { kind: "shop", name: "沿街商铺 " + (i + 1) + " 号", area: "46–72㎡", price: 39800 }, shadow: k > 0.9 }));
+    }
+    // 幼儿园：三座一层小楼 + 彩色双坡屋顶
+    [["东班", -172, 92, 0], ["西班", -172, 114, 1], ["音体室", -194, 103, 2]].forEach((g, i) => {
+      const k = S3.easeInOut(clamp01((g - 0.45 - i * 0.04) / 0.3));
+      if (k < 0.02) return;
+      const h = 6.5 * k;
+      objs.push(S3.group([
+        S3.box({ x: g[1], z: g[2], w: 22, d: 13, y: 0, h, color: H(P.kg), deco: (ctx, ps) => S3.grid(ctx, ps, 6, 1, () => H(P.glass), [0.08, 0.22]) }),
+        ...(k > 0.98 ? [gable(g[1], g[2], 23.5, 14.5, h, 3.4, H(P.kgRoof[g[3]]))] : [])
+      ], { data: { kind: "kg", name: "幼儿园 · " + g[0], area: "9 个班 · 270 个学位" }, shadow: k > 0.9 }));
+    });
+    // 会所：湖东边一座两层小楼 + 出挑的雨棚
+    const kc = S3.easeInOut(clamp01((g - 0.4) / 0.3));
+    if (kc > 0.02) objs.push(S3.group([
+      S3.box({ x: 58, z: -8, w: 26, d: 13, y: 0, h: 8.6 * kc, color: H(P.wall[2]),
+        deco: (ctx, ps, info) => S3.grid(ctx, ps, 7, 2, () => H(night() ? P.glassLit : P.glass), [0.08, 0.2]) }),
+      S3.box({ x: 58, z: -0.2, w: 20, d: 3.4, y: 3.1 * kc, h: 0.35, color: H(P.accent) })
+    ], { data: { kind: "club", name: "湖畔会所", area: "健身房 · 泳池 · 共享厨房" }, shadow: kc > 0.9 }));
+
+    for (const t of TREES) objs.push(tree(t[0], t[1], t[2] * 1.4 * (0.35 + 0.65 * S3.easeInOut(clamp01(g * 3)))));
+    objs.push(S3.box({ x: 0, z: 140, w: 470, d: 1.6, y: 0, h: 1.3, color: S3.mix(H(P.leaf[2]), [0, 0, 0], 0.08) }));   // 围墙边的绿篱
+    for (let x = -206; x <= 206; x += 41) if (Math.abs(x) > 16) objs.push(lamp(x, 116.6));
+    for (let z = 34; z <= 110; z += 19) { objs.push(lamp(-7.6, z)); objs.push(lamp(7.6, z)); }
+    // 大门：两根门柱 + 一根横梁
+    const kg = S3.easeInOut(clamp01((g - 0.3) / 0.25));
+    if (kg > 0.02) {
+      objs.push(S3.group([
+        S3.box({ x: -9, z: 124, w: 3, d: 3, y: 0, h: 5.2 * kg, color: H(P.pillar) }),
+        S3.box({ x: 9, z: 124, w: 3, d: 3, y: 0, h: 5.2 * kg, color: H(P.pillar) }),
+        ...(kg > 0.98 ? [S3.box({ x: 0, z: 124, w: 22, d: 3.2, y: 5.2, h: 1.3, color: H(P.accent) })] : [])
+      ], { data: { kind: "gate", name: "南门 · 人车分流", area: "人脸门禁 · 访客预约" } }));
+      if (kg > 0.98) labels.push({ text: "云栖花园", at: [0, 8.6, 124], color: P.text, halo: P.halo, bold: true, size: 15, align: "center", dx: 0, dy: -10 });
+    }
+    // 车：主路两条车道对开。位置由 clock（秒）决定，循环取模——循环点上不会跳变。
+    for (let i = 0; i < 9; i++) {
+      const c = H(P.car[i % P.car.length]), sp = 9 + (i % 3) * 2.5;
+      objs.push(car(((i * 58 + clock * sp) % 500) - 250, 121.6, true, c));
+      objs.push(car(250 - ((i * 64 + 31 + clock * (sp - 1.5)) % 500), 126.4, true, H(P.car[(i + 2) % P.car.length])));
+    }
+    for (let i = 0; i < 6; i++) objs.push(car(-176 + i * 36, -123.6, true, H(P.car[(i + 1) % P.car.length])));   // 北路边停着的车
+
+    scene.objects = objs;
+    scene.S.labels = labels;
+    scene.touch();
+  }
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const night = () => P === PAL.night;
+
+  /* ---------- 场景与交互 ---------- */
+  const scene = S3.createScene(canvas, { cam: PRESETS.bird, light: sunAt(15), bg: P.bg });
+  const S = scene.S;
+  let mode = "", hour = 15;
+  // u 是这条动画自己的时间轴。只有「楼栋生长」让它驱动楼的高度，其它动画里楼始终是建好的。
+  function renderAt(u, clock) {
+    if (mode === "fly") S.cam = S3.camAt(FLY, u);
+    if (mode === "sun") { hour = 6 + 12 * u; scene.setLight(sunAt(hour)); syncHour(); }
+    build(mode === "grow" ? u : 1, clock);
+    scene.render();
+  }
+  // syncHour 让滑块和文字跟上程序设置的太阳时刻（日照推移时太阳在动，控件也要跟着动）。
+  function syncHour() {
+    const el = document.getElementById("hour");
+    if (document.activeElement !== el) el.value = hour;
+    document.getElementById("hourTxt").textContent = String(Math.floor(hour)).padStart(2, "0") + ":" + String(Math.round((hour % 1) * 60)).padStart(2, "0");
+  }
+  function home() { return S3.fitCam(PRESETS.bird, BOUNDS, S.W, S.H, 34); }
+  const ctl = S3.attachControls(canvas, scene, {
+    home,
+    onHover(o, x, y) {
+      if (!o) { tip.hidden = true; return; }
+      const d = o.data;
+      tip.innerHTML = "<b>" + d.name + "</b><br><span>" + (d.kind === "tower" ? d.fl + " 层 · " + d.area + " · 均价 " + d.price + " 元/㎡" : d.area || "") + "</span>";
+      tip.style.left = x + "px"; tip.style.top = y + "px"; tip.hidden = false;
+    },
+    onSelect(o) {
+      if (!o) { card.hidden = true; return; }
+      const d = o.data, row = (k, v) => "<dt>" + k + "</dt><dd>" + v + "</dd>";
+      card.innerHTML = '<button class="x" type="button" aria-label="关闭">×</button><h3>' + d.name + '</h3><div class="sub">' +
+        ({ tower: "住宅", shop: "沿街商业", kg: "配套", club: "配套", gate: "出入口" })[d.kind] + '</div><dl>' +
+        (d.kind === "tower" ? row("层数", d.fl + " 层") + row("建筑高度", d.fl * FH + " m") + row("户型", d.area) + row("梯户比", d.units) + row("均价", d.price.toLocaleString("zh-CN") + " 元/㎡") + row("朝向", "南") :
+         d.kind === "shop" ? row("面积", d.area) + row("均价", d.price.toLocaleString("zh-CN") + " 元/㎡") + row("层高", "两层 · 4.1 m") : row("规模", d.area)) +
+        "</dl>";
+      card.hidden = false;
+    }
+  });
+  document.addEventListener("click", (e) => { if (e.target.closest(".card .x")) { card.hidden = true; scene.pick(null); scene.render(); } });
+
+  let raf = 0, t0 = 0;
+  function stopPlay() {
+    cancelAnimationFrame(raf); raf = 0;
+    document.querySelectorAll("[data-play]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  }
+  function play(m, loop) {
+    stopPlay(); ctl.stop(); mode = m;
+    document.querySelector('[data-play="' + m + '"]').setAttribute("aria-pressed", "true");
+    const begin = performance.now();
+    (function step() {
+      const u = loop ? ((performance.now() - begin) / DUR[m]) % 1 : Math.min(1, (performance.now() - begin) / DUR[m]);
+      renderAt(u, (performance.now() - begin) / 1000);
+      if (u < 1 || loop) raf = requestAnimationFrame(step); else { raf = 0; document.querySelector('[data-play="' + m + '"]').setAttribute("aria-pressed", "false"); }
+    })();
+  }
+  function applyPreset(name) {
+    stopPlay(); mode = ""; build(1, 0);
+    // 鸟瞰 / 轴测 / 顶视都是「把整个小区装进画面」，交给 fitCam 按当前视口算距离；人视是取景，不拟合。
+    const fitted = name === "bird" || name === "iso" || name === "top";
+    ctl.go(fitted ? S3.fitCam(PRESETS[name], BOUNDS, S.W, S.H, 34) : PRESETS[name]);
+    document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === name)));
+  }
+  document.getElementById("cams").addEventListener("click", (e) => { const b = e.target.closest("[data-cam]"); if (b) applyPreset(b.dataset.cam); });
+  document.getElementById("anim").addEventListener("click", (e) => { const b = e.target.closest("[data-play]"); if (b) play(b.dataset.play, false); });
+  document.getElementById("hour").addEventListener("input", (e) => {
+    hour = +e.target.value; scene.setLight(sunAt(hour)); syncHour();
+    if (!raf) scene.render();
+  });
+  document.getElementById("night").addEventListener("click", (e) => {
+    P = P === PAL.day ? PAL.night : PAL.day;
+    document.body.classList.toggle("night", night());
+    e.currentTarget.setAttribute("aria-pressed", String(night()));
+    S.bg = P.bg;
+    if (!raf) { build(1, 0); scene.render(); }
+  });
+
+  // 窄屏（< 1100px）面板收成一个按钮，点开时浮在画面上；宽屏始终展开。场景本身不用为面板让位，fitCam 按整个视口算。
+  const panel = document.getElementById("panel"), panelToggle = document.getElementById("panelToggle"), narrow = window.matchMedia("(max-width: 1099px)");
+  function syncPanel() {
+    document.body.classList.toggle("compact", narrow.matches);
+    panel.classList.toggle("open", !narrow.matches);
+    panelToggle.setAttribute("aria-expanded", String(panel.classList.contains("open")));
+  }
+  narrow.addEventListener("change", syncPanel); syncPanel();
+  panelToggle.addEventListener("click", () => { const open = panel.classList.toggle("open"); panelToggle.setAttribute("aria-expanded", String(open)); });
+
+  const startMode = params.get("mode");
+  // 静帧也可以用 URL 参数指定：?cam=eye&hour=9&night=1 或 ?mode=grow&u=0.5。截图、出文档、排查画面时不用点界面。
+  function setNight(on) {
+    P = on ? PAL.night : PAL.day;
+    document.body.classList.toggle("night", on);
+    document.getElementById("night").setAttribute("aria-pressed", String(on));
+    S.bg = P.bg;
+    S.shadows = !on;                      // 夜里没有太阳投影；光照方向仍用太阳时刻的，只影响立面明暗
+  }
+  if (params.get("night") === "1") setNight(true);
+
+  if (startMode && DUR[startMode]) {
+    mode = startMode;
+    const fps = 30, count = Math.round(DUR[startMode] / 1000 * fps);
+    scene.resize();
+    if (startMode !== "fly") S.cam = home();      // 镜头漫游的机位由关键帧决定；另外两种动画用整小区取景
+    renderAt(0, 0);
+    // 给 capture-frames.mjs 用：render(i) 是纯函数式的单帧渲染，不依赖时钟，导出的帧和交互播放逐帧一致。
+    window.__film = {
+      count, fps, mode: startMode,
+      render(i) { renderAt(i / (count - 1), (i / (count - 1)) * DUR[startMode] / 1000); return i; }
+    };
+    document.querySelectorAll("[data-play]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.play === startMode)));
+    if (params.get("u") != null) window.__film.render(Math.round(+params.get("u") * (count - 1)));
+    else if (params.get("capture") !== "1") play(startMode, true);
+  } else {
+    scene.resize();
+    build(1, 0);
+    S.cam = home();
+    if (params.get("hour") != null) { hour = +params.get("hour"); scene.setLight(sunAt(hour)); }
+    scene.render();
+    if (PRESETS[params.get("cam")]) applyPreset(params.get("cam"));
+    window.__film = { count: 1, fps: 1, mode: "still", render() { scene.render(); return 0; } };
+  }
+  window.addEventListener("resize", () => { if (!raf) scene.render(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>透明玻璃材质 A/B：三种画法</title>
+<!-- 验证「透明叠色」这件事：同一机位、同一数据，只改材质 / 柱宽，看「分明度」怎么变。
+     左：不透明（实色块）   中：半透明但按远→近画   右：半透明且按近→远画（透明场景的正确方向） -->
+<style>
+  html, body { height: 100%; margin: 0; background: #0e0f11; font: 12px/1.5 "Segoe UI", sans-serif; color: #9aa4b0; }
+  .row { display: flex; gap: 12px; padding: 12px; height: calc(100% - 60px); box-sizing: border-box; }
+  figure { margin: 0; flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  figcaption { padding: 4px 0; }
+  canvas { flex: 1; width: 100%; min-height: 0; display: block; background: #0e0f11; }
+</style>
+</head>
+<body>
+<div class="row">
+  <figure><figcaption>① 不透明实色（实心块，边界最硬）</figcaption><canvas id="c1"></canvas></figure>
+  <figure><figcaption>② 半透明（原版做法：每档自带 alpha）</figcaption><canvas id="c2"></canvas></figure>
+  <figure><figcaption>③ 半透明 · 柱子加宽（更密，看起来更实）</figcaption><canvas id="c3"></canvas></figure>
+</div>
+<script src="../scripts/soft3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S3 = window.Soft3D, WEEKS = 49, DAYS = 7, X = (WEEKS + 1) / 2, Z = (DAYS + 1) / 2, HALF = 0.31;
+  const CAM = { yaw: -0.2668, pitch: 0.7372, dist: 107.8, fov: 12.333, target: [0.975, 0.205, -3.098] };
+  const CRYSTAL = [null,
+    { topA: 0.48, topB: 0.30, zA: 0.32, zB: 0.14, xA: 0.20, xB: 0.08 },
+    { topA: 0.78, topB: 0.54, zA: 0.56, zB: 0.28, xA: 0.38, xB: 0.18 },
+    { topA: 0.96, topB: 0.80, zA: 0.78, zB: 0.44, xA: 0.56, xB: 0.30 },
+    { topA: 1.00, topB: 0.92, zA: 0.90, zB: 0.58, xA: 0.68, xB: 0.38 }];
+  const BASE = [null, [52, 84, 116], [66, 104, 140], [86, 130, 170], [112, 158, 198]];
+  const BRIGHT = [null, [96, 140, 180], [118, 164, 204], [142, 190, 226], [168, 214, 244]];
+
+  // 同一份数据（两端稀疏、中后段密集，和参考图同形状）
+  const rnd = S3.rng(424242), CELLS = [];
+  for (let i = 0; i < WEEKS * 7; i++) {
+    const col = Math.floor(i / 7), row = i % 7, T0 = Date.UTC(2025, 11, 28), d = new Date(T0 + i * 864e5);
+    const m = d.getUTCMonth(), dom = d.getUTCDate();
+    let v = 0;
+    if (m >= 6) {
+      const ramp = m === 6 ? 0.34 : m === 7 ? 0.52 : m === 11 ? 0.42 : 1, p = m === 6 ? 0.4 : m === 7 ? 0.62 : m === 11 ? 0.3 : 0.86;
+      if (rnd() < p) { v = (0.22 + rnd() * 0.5) * ramp; if (m === 9 && dom >= 6 && dom <= 20) v = Math.max(v, 0.78 + rnd() * 0.22); }
+    }
+    if (col === 0 && row === 4) v = 0.24;
+    CELLS.push({ v: Math.min(1, v), wx: col + 0.5 - WEEKS / 2, wz: row + 0.5 - DAYS / 2 });
+  }
+  for (const c of CELLS) { c.level = c.v <= 0 ? 0 : c.v < 0.22 ? 1 : c.v < 0.42 ? 2 : c.v < 0.68 ? 3 : 4; c.h = c.v <= 0 ? 0.1 : 0.40 + Math.pow(c.v, 0.65) * 1.35; }
+
+  function make(canvas, mode, half) {
+    half = half || HALF;
+    const scene = S3.createScene(canvas, { cam: CAM, bg: "#0e0f11", ambient: 1, light: [-0.3, 1, 0.55], shadows: false });
+    scene.objects = [S3.flat([[-X, -Z], [-X, Z], [X, Z], [X, -Z]], 0, [28, 29, 32], { layer: 0, noStroke: true })].concat(CELLS.map((c) => {
+      if (c.level === 0) return S3.box({ x: c.wx, z: c.wz, w: half * 2, d: half * 2, h: 0.1, color: [255, 255, 255], alpha: 0.04, topAlpha: 0.05, noStroke: true, data: c });
+      const L = c.level, CR = CRYSTAL[L], base = BASE[L], bright = BRIGHT[L];
+      if (mode === "opaque") return S3.box({ x: c.wx, z: c.wz, w: half * 2, d: half * 2, h: c.h, color: base, top: bright, noStroke: true, data: c });
+      const o = S3.box({ x: c.wx, z: c.wz, w: half * 2, d: half * 2, h: c.h, color: base, top: bright, noStroke: true, data: c });
+      const topFace = (ctx, ps) => { const g = ctx.createLinearGradient(ps[0][0], ps[0][1], ps[2][0], ps[2][1]); g.addColorStop(0, S3.css(bright, CR.topA)); g.addColorStop(1, S3.css(base, CR.topB)); ctx.fillStyle = g; ctx.fill(); };
+      const sideFace = (a, b) => (ctx, ps) => { const g = ctx.createLinearGradient(ps[0][0], ps[0][1], ps[3][0], ps[3][1]); g.addColorStop(0, S3.css(S3.scale(base, 0.74), b)); g.addColorStop(1, S3.css(S3.scale(base, 0.92), a)); ctx.fillStyle = g; ctx.fill(); };
+      for (const f of o.faces) { f.noFill = true; f.deco = f.kind === "top" ? topFace : (f.axis[0] === "z" ? sideFace(CR.zA, CR.zB) : sideFace(CR.xA, CR.xB)); }
+      return o;
+    }));
+    scene.render();
+    return scene;
+  }
+  const scenes = [make(document.getElementById("c1"), "opaque"), make(document.getElementById("c2"), "glass"), make(document.getElementById("c3"), "glass", 0.48)];
+  window.__film = { count: 1, fps: 1, mode: "ab", render() { for (const s of scenes) s.render(); return 0; } };
+})();
+</script>
+</body>
+</html>

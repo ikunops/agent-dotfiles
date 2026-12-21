@@ -552,3 +552,19 @@ fixed 底栏（tabbar）与滚到底后的最后一段文字是否有遮挡（�
 实测结论（spare-cat v011）：桌面 6 页 + 移动 6 页 + 窄屏 3 页 + 底栏专项，**全部 0 相交**；
 13 个浮层逐一归类为设计意图（角标叠图、收藏钮叠照片、中心图钉）。
 与静态可证子类（补遗 9）互补：静态算"这对规则会不会撞"，本扫描查"全站现在有没有撞"。
+
+### 11. 同名 class 跨上下文 + 全局 reset 特异性（2026-12-20 · AURA 智能家居实测）
+
+不是所有"重叠"都是布局问题。两类 CSS 作用域 bug 会伪装成重叠：
+
+- **同名 class 泄漏**：HTML 定价卡的 `.plan-name { font-size:24px; margin-top:12px }` 与 SVG 平面图 `<text class="plan-name">` 同名 → SVG 标签被覆盖成 24px，压住上方 8px 的英文标签。判定：`getComputedStyle(el)` 的 font-size / line-height / margin 与组件规则不一致；修法：`.plan-card .plan-name` 加父级 scope，或给 SVG 标签独立命名空间（`floor-name`）。
+- **reset 特异性反杀**：`.home-page p { margin:0 }`（0,1,1）盖过 `.hero-lead { margin-top:44px }`（0,1,0）→ hero 眉题、标题、正文的行盒相碰（Range 扫描发现）。修法：`:where(.home-page) :where(h1,h2,h3,h4,p) { margin:0 }` 零特异性 reset，或组件规则加父级 scope。
+
+配套规则：
+
+- HTML 组件 class 与 SVG 内部 class 命名空间分开（`plan-*` 只给定价卡，`floor-*` 给平面图），或所有组件规则带父级 scope。
+- 交付前对关键元素抽查 `getComputedStyle` 的 font-size / line-height / margin / position；"源码写了"不等于"计算样式生效"。
+- 容器背景 vs 内容（房间底图 vs 家具 / 标签）属预期图层；独立装饰浮层（float card）盖住主视觉则是碰撞，移到文档流（本次 `.hero-meta-row`，实测 gap 12px）。
+- 大量内部叠层的插画可外置为单张 SVG `<img alt>`（本次 `floorplan.svg`），把 DOM 重叠问题收敛为一张语义插画。
+- 扫描误报边界（同块行盒、关闭的 details）见 `ui-acceptance` 新「七、实测补遗」。
+- 重叠阈值参数以 `ui-acceptance` 阈值参数表为唯一默认来源；本 skill 不重抄数值，项目可在 `AGENTS.md` / 验收配置覆盖。

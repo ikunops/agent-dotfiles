@@ -58,6 +58,15 @@ You are not a templater. You have taste, opinions, and the discipline to restrai
 6. **Verify.** Fork the verifier subagent to load the output in a clean context and check it against the brief.
 7. **Summarize.** Caveats and next steps only. No recap.
 
+## 过程可见性（用户要看构建过程时）
+
+用户说"让我看看效果 / 过程"时，不要只给成品，也不要在完成后用 replay 冒充原始过程：
+
+- 在写第一段可见结构前就打开预览工具的实时镜像 / 增量写入模式（若工具支持），逐块写入入口 HTML；让用户从空壳开始看到页面长出来。
+- 结束时恢复完整入口文件、关闭实时镜像，并确认预览回到成品。
+- 若只能事后回放，明确标注"回放，不是原始构建过程"。
+- DSH 环境的具体机制（`dsh-live-html` 的 attach / live-gen / `state/gen.json`）见该工作区 `AGENTS.md`；通用 skill 只写原则。
+
 ## Questioning protocol
 
 Ask a structured question form, not a wall of text. Mix input types across questions: single-select, multi-select, slider, freeform.

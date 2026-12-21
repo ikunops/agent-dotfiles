@@ -79,7 +79,7 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | 多步任务先出计划 / 写实现计划 / 计划文档 · writing plans / implementation plan / break down task | `writing-plans`（下沉：function-specific/misc/superpowers/） | 动手前先写可审阅计划，固定产出 `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`；执行阶段接 `executing-plans` |
 | 收到 code review 意见 / 评审反馈怎么接 / review 说得不对 · receiving code review / review feedback | `receiving-code-review`（下沉：function-specific/misc/superpowers/） | 要求**逐条技术性验证**，不得表演式接受；对不清楚或技术上可疑的建议必须反查而非照单全收 |
 | 端到端做成一件事 / 倒模 / 仿照某项目做个 X / 完整交付 / 走流水线 / 多 skill 协同 · end-to-end / full delivery / pipeline | `delivery-pipeline` | 跨测绘→开发→测试→审查三个以上阶段才进（P1 倒模/P2 全新/P3 修复/P4 增量）；单点小修直接 debug-and-refactor；**CI/CD 基础设施问题不归它**（见 D 组） |
-| 项目收尾 / 交付前全面体检 / 检查项目完整性 / 给项目做体检 · final checkup / project review | `project-cartographer`（体检模式）+ `frontend-review-squad` + `ui-acceptance` | 三层各管一段按需取：cartographer 出前后端缺口清单（🕳️ 后端有前端没接 / 🪝 前端调了后端没有，按修补成本排序）、review-squad 查前端工艺九维、ui-acceptance 页面验收收口；不是每次全挂，按改动面选层 |
+| 项目收尾 / 交付前全面体检 / 检查项目完整性 / 给项目做体检 · final checkup / project review | `project-cartographer`（体检模式）+ `frontend-review-squad` + `ui-acceptance` | 三层各管一段按需取：cartographer 出前后端缺口清单（🕳️ 后端有前端没接 / 🪝 前端调了后端没有，按修补成本排序）、review-squad 查前端工艺十维、ui-acceptance 页面验收收口；不是每次全挂，按改动面选层 |
 | 会话交接 / 交给别人接手 / 交给 Claude Code / handoff | `handoff-to-claude-code` | 产出自足交接包（spec README + zip）；跨工具/跨人交接用，普通会话总结不用 |
 
 ### B. 前端与设计
@@ -95,7 +95,7 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | 找图标 / 侧边栏/按钮/状态图标 · icon | `icon-finder` | 路由到合适图标库；生产 UI 禁用 Unicode 符号凑数 |
 | 界面出现 emoji 图标 / 廉价 AI 感 / 图标跨平台渲染不一致 · emoji as icon | `no-emoji-ui` | 禁用规则 + 替代方案（内联 SVG/currentColor/文字/CSS 几何）+ 交付前 grep 清单；找图标库归 `icon-finder`，两者配合 |
 | 验收 / 验一下 / 检查页面 / 交付前检查 / 声称"做完了"之前 · acceptance / verify UI | `ui-acceptance` | 四层验收（源码/交互/渲染/视觉）+ 硬阈值 + 众数一致性 + 汇报三件套；性能指标实测归 `web-perf`，两者互补可并列 |
-| 前端整体审查 / 多维度组合检查 / 上线前把关 · frontend review squad | `frontend-review-squad` | 九 skill 编队组合审查（测绘+前提核查+布局/刻度/手感/UX/反AI味五件套），六步流程产出带证据的分级清单；单点问题走对应专项 skill |
+| 前端整体审查 / 多维度组合检查 / 上线前把关 · frontend review squad | `frontend-review-squad` | 十 skill 编队组合审查（测绘+前提核查+布局/刻度/手感/UX/反AI味+一致性基线），九步流程产出带证据的分级清单；单点问题走对应专项 skill |
 | 生产级设计审美 / 配色承诺 / 字号阶梯 / 间距节奏 · design taste | `design-taste-frontend` | 把平庸默认值推向生产级审美的具体标准；视觉方向选择归 `frontend-design` |
 | 交互设计模式 / 微交互 / 状态反馈 · interaction design | `interaction-design` | 交互模式库（32KB）；复杂动画编排归 H 组 gsap 家族 |
 | 架构图 / 时序图 / 数据流图 / 生命周期图 · architecture diagram | `archify` | 交互式 HTML 图（含验收与导出）；幻灯片走 `make-a-deck`（deck / slides / PPT） |

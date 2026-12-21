@@ -50,6 +50,20 @@ skills/hyperframes-studio/
 skills/media-use/
 # WorkBuddy 市场件（source=others，skillId=skill_2095070772061040640）
 skills/delivery-no-pseudoblock/
+# 抖音兴趣卡 CLI 安装件（owner=@open-dy/interest-card-cli，随 CLI 版本刷新）
+skills/douyin-interest-card-cli/
 
 # 本地技能使用统计缓存（机器生成，可随时重建）
 .skill-usage/
+
+# 本地凭据（机器相关，不入库）
+service.json
+
+# opencode-skill-creator 运行时状态 / 手工备份（机器生成，可重建）
+skills/opencode-skill-creator/.opencode-skill-creator-manifest.json
+skills/opencode-skill-creator/SKILL.md.user-backup
+
+# soft3d-scene 调参 / 截图实验产物（可重新生成，不入库）
+skills/soft3d-scene/_*/
+skills/soft3d-scene/examples/_*.html
+skills/soft3d-scene/examples/cells-sample.json
