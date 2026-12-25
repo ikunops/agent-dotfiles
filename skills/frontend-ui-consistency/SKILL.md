@@ -47,7 +47,7 @@ python scripts/audit_ui_consistency.py --root web/src --props font,height --max-
 | **审查 / debug / 优化** | 作为**判定基准**：`frontend-review-squad` Step 2 用它做越界判定（此前只有"统计"没有"基准"）；先跑脚本 |
 | **判断要不要抽公共组件** | 见文末「公共组件判定」（阈值 + 三问），接 `debug-and-refactor` Part B |
 
-> 与其它前端 skill 的分工：本文件管**一致性与刻度**；`design-taste-frontend` 管审美方向；
+> 与其它前端 skill 的分工：本文件管**一致性与刻度**；`design-taste-frontend` 管审美方向（其数值起手值已吸收进本文「冷启动起手值」，以本文为准）；
 > `workbench-layout` 管工作台布局硬规则；`layout-guardrails` 管溢出与可收缩性；`hallmark` 管反 AI 味。
 
 ## 强制原则（按规则性质分三档——禁令不带适用边界会变成教条）
@@ -193,6 +193,17 @@ CSS 写得全对也照样能撞。两者关系：③ 层负责「查出撞了」
 - z-index：sticky **100**、dropdown **1000**、modal **2000**、toast **3000**。
   ⚠️ 与 `workbench-layout` 旧文档的 `10/150/200` 是同一语义的旧预算，**以本表为起手值**；但项目若已有自己的分布，**以项目为准**。
 
+## 冷启动起手值（从零开始的项目；有历史的项目跳过本节）
+
+> 分工：**项目已有分布 → 一律走上面的众数基准，本节作废**；项目从零开始、还没有自己的刻度 → 用下面 6 条起步（吸收自 `design-taste-frontend`，原文件保留审美方向职责）。这些是**起手值不是标准**——项目跑起来后立即转入众数判定。
+
+1. **色彩**：≤3 个色相，冻结成 CSS 变量（生成期可用 `colorize`/`frontend-design`，定稿即冻结）。
+2. **字阶**：模块化字阶 16/19/24/32/40，禁止随意 px。
+3. **间距**：4px 网格；每层嵌套只选一根主切轴（见「轴系统」）。
+4. **对比度**：正文 WCAG 2.2 AA（≥4.5:1，大字 3:1）；文字旁避免装饰性边框。
+5. **动效**：单曲线 token（ease-in-out）≤250ms；尊重 `prefers-reduced-motion`。
+6. **栅格**：卡片走 12 列栅格，gutter 统一（桌面 24 / 移动 16）。
+
 ## 视觉层级
 
 - L0 页面背景 · L1 页面区块/标题 · L2 卡片 · L3 卡片内分组 · L4 行内元素
@@ -296,7 +307,7 @@ grep -rhoE '<[A-Z][A-Za-z0-9]*' src --include=*.tsx --include=*.jsx | sort | uni
 | 9 | **边界数据** | 超长文本、超宽表格、0 行 / 1 行 / 10000 行、极端数值、空字符串 vs null |
 | 10 | **组件 API 一致性** | 同类组件的 props / 事件命名是否统一（`size` vs `scale`、`value` vs `modelValue`、`onChange` vs `onUpdate`）—— 不统一的话，抽公共组件时会卡死 |
 | 11 | **反馈一致性** | 成功/失败提示的位置与时长、破坏性操作二次确认的措辞 |
-| 12 | **图标规范** | 尺寸档位、线宽、风格（线性 vs 面性）、图标与文字间距；emoji / Unicode 符号字当图标（缺字会渲染成月牙）见 `no-emoji-ui` |
+| 12 | **图标规范** | 尺寸档位、线宽、风格（线性 vs 面性）、图标与文字间距；emoji / Unicode 符号字当图标（缺字会渲染成月牙）见 `frontend-hygiene` |
 | 13 | **表格专项** | 列宽策略、粘性表头、横向滚动、行内操作、批量选择、分页位置 |
 | 14 | **打印与缩放** | 打印样式、浏览器 200% 缩放、窄屏 320px |
 
@@ -319,7 +330,7 @@ grep -rhoE '<[A-Z][A-Za-z0-9]*' src --include=*.tsx --include=*.jsx | sort | uni
 
 ### 2. Unicode 符号字不做图标（缺字→月牙）
 
-`▸ ▾ ▶ ◀ ‹ › ⏮ ⏭ ■ ● ○ ✓ ✕ ⚠` 等不能当折叠箭头、分页、执行、状态点或按钮图标：字体缺字形时 fallback 会变成弧形（用户称“月牙”）或方框。统一用内联 SVG 或 CSS 几何；完整禁用范围、例外与 grep 清单见 `no-emoji-ui`。状态栏/侧栏/树行左侧出现月牙时，先查 glyph 与 CSS 边框链，不要只调圆角。
+`▸ ▾ ▶ ◀ ‹ › ⏮ ⏭ ■ ● ○ ✓ ✕ ⚠` 等不能当折叠箭头、分页、执行、状态点或按钮图标：字体缺字形时 fallback 会变成弧形（用户称“月牙”）或方框。统一用内联 SVG 或 CSS 几何；完整禁用范围、例外与 grep 清单见 `frontend-hygiene`。状态栏/侧栏/树行左侧出现月牙时，先查 glyph 与 CSS 边框链，不要只调圆角。
 
 ## 页面骨架与跨页面一致（**本规范的重点**）
 
@@ -366,7 +377,7 @@ grep -rhoE '<[A-Z][A-Za-z0-9]*' src --include=*.tsx --include=*.jsx | sort | uni
 - 禁止"看起来差不多"就新造一个组件（先跑「公共组件判定」三问）。
 - rgba 阴影：有 shadow token 走 token；无 token 时集中定义一次，禁止同一阴影值在文件里抄三份。
 - 禁止输入控件聚焦时叠加两套框（`:focus` + `:focus-visible` / 边框 + outline / reset 丢失默认边框导致聚焦才出现第二个框）；必须保留一条可见且唯一的焦点指示。
-- 禁止用 emoji 或 Unicode 符号字（`▸ ▾ ▶ ◀ ‹ ›` 等）做图标、折叠箭头、状态点、分页/操作按钮；统一 SVG / CSS 几何（见 `no-emoji-ui`）。
+- 禁止用 emoji 或 Unicode 符号字（`▸ ▾ ▶ ◀ ‹ ›` 等）做图标、折叠箭头、状态点、分页/操作按钮；统一 SVG / CSS 几何（见 `frontend-hygiene`）。
 
 ## AI 输出前自查
 

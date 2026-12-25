@@ -15,7 +15,7 @@
 | `web-browser-verify` | 0 | 4 | 2026-10-14T17:11:11.060Z | codex | active |
 | `frontend-review-squad` | 0 | 3 | 2026-10-23T21:39:49.883Z | codex | active |
 | `project-memory-sculptor` | 0 | 3 | 2026-10-23T21:33:38.573Z | codex | active |
-| `no-emoji-ui` | 0 | 3 | 2026-10-23T21:27:07.242Z | codex | active |
+| `frontend-hygiene`（原 no-emoji-ui） | 0 | 3 | 2026-10-23T21:27:07.242Z | codex | active |
 | `agent-browser` | 0 | 3 | 2026-10-23T16:36:18.220Z | codex | active |
 | `admin-console-design` | 0 | 3 | 2026-10-21T18:27:52.144Z | codex | active |
 | `delivery-pipeline` | 0 | 3 | 2026-10-21T18:27:29.598Z | codex | active |

@@ -77,7 +77,7 @@ description: 前端审查小分队（SOP 编排）：十个 skill 组成的设�
 > 实测案例与检测脚本见 `frontend-ui-consistency` 的「实测补遗 6/7」；页面级扫描通过 ≠ 弹窗态通过。
 > · **交互态与图标字形**——聚焦 / hover / active / 加载中 / 展开态是另一张独立检查面：
 > 页面默认态全绿 ≠ 交互后不露馅（聚焦双框、图标占位/缺字月牙、白底白框四案例见 Step 3·6）；
-> emoji / Unicode 符号字当图标见 `no-emoji-ui`，聚焦单框规则见 `frontend-ui-consistency`。
+> emoji / Unicode 符号字当图标见 `frontend-hygiene`，聚焦单框规则见 `frontend-ui-consistency`。
 > · **合并产物核对**——从上游/旧版本合并代码后，ICON 表、组件 class、主题变量块这三类
 > 是最常被整块丢 key / 丢规则 / 重复定义的（实测：合并丢 `external` 图标、`:root` 与
 > `[data-theme]` 各被定义两遍且值不同）。合并后先跑这三类的机械对账再谈其他。
@@ -136,7 +136,7 @@ description: 前端审查小分队（SOP 编排）：十个 skill 组成的设�
    检查：全页扫 `svg path` 的 `d` 属性，出现 `undefined`/`null`/空即 FAIL；静态层面用
    `ICON 表 keys × svg("...") 调用名` 求差集。② 用 `▸ ▾ ▶ ◀ ‹ › ⏮ ⏭ ■ ● ○ ✓ ✕ ⚠` 等 Unicode 符号字
    当折叠/分页/状态图标，字体缺字形时 fallback 会渲染成月牙/方框——尤其检查状态栏、侧栏、树行左侧。
-   源码 grep emoji 与上述符号字，出现在按钮/折叠/状态位即 FAIL，统一换内联 SVG 或 CSS 几何（见 `no-emoji-ui`）。
+   源码 grep emoji 与上述符号字，出现在按钮/折叠/状态位即 FAIL，统一换内联 SVG 或 CSS 几何（见 `frontend-hygiene`）。
    **几何相等 ≠ 视觉正确**，这条是度量体系的死角。
 3. **hidden 失效**：HTML `hidden` 属性只是 UA 默认 `display:none`（特异性 0,0,1），
    任何类选择器（如 `.who{display:flex}`，0,1,0）都能盖掉 → 该藏的元素照样占位显示成空白块。

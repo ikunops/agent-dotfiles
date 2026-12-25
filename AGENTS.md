@@ -18,6 +18,8 @@
 3. 禁止"我觉得问题可能是..."——必须先侦察（read/grep/webfetch）再下结论，未完成自查禁止拒绝。
 4. 禁止 proactive 创建文件（*.md、README、测试）除非用户明确要求。
 5. 禁止提交 secrets、credentials、.env 文件到版本控制。
+6. 注释纪律：注释只解释"为什么"，不复述"是什么"；禁止调试注释（// 测试、// 临时）、墓碑注释（"删除了 xxx"）、注释掉的代码块；交付前 grep TODO/FIXME/console.log 清理。
+7. 界面克制：Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.——不给卡片/区块默认配灰色小字说明；分组、间距、层级已表达的关系不重复用文字说一遍。豁免：表单错误提示、无障碍 label、首次出现的术语。
 
 ## 环境多样性预检（动手前必查）
 任何涉及"在目标机器上执行命令/改配置/取路径"的任务，动手前必须识别环境多样性，禁止默认单一形态：
@@ -107,6 +109,7 @@
 
 遇到对应场景时必须加载对应 skill，不要手写：
 - 前端设计/视觉优化 → `frontend-design` / `make-interfaces-feel-better`
+- 前端交付卫生（emoji/符号字图标、注释纪律、调试残留）→ `frontend-hygiene`
 - 前端布局/层级防穿模 → `layout-guardrails` (z-index / stacking-context / overflow-clip / portal restack)
 - 前端细节质感/反 AI 味 → `design-taste-frontend` / `hallmark`
 - UI 验收/改动声称完成前 → `ui-acceptance` / `verification-loop`

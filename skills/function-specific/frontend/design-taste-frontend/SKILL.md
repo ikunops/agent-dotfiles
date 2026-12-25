@@ -36,6 +36,10 @@ Taste here = legibility + calm + durability under fatigue.
 5. **Motion** — 1 curve/token (ease-in-out), max 250 ms. Disable on prefers-reduced-motion.
 6. **Grid sanity** — cards respect a 12-col grid; gutters consistent (24 px desktop / 16 px mobile).
 
+> **分工（2026-12-26）**：上面 6 条是**冷启动起手值**，正式文本已并入
+> [`frontend-ui-consistency`](../../frontend-ui-consistency/SKILL.md)「冷启动起手值」节。
+> 数值本身不是标准：**项目已有分布时以该项目众数为准**（用它的审计脚本统计），本 skill 保留审美方向与 PR review 视角的职责。
+
 ## Use with
 - [`layout-guardrails`](../layout-guardrails/SKILL.md) — layout/overflow, this skill — visual polish
 - [`make-interfaces-feel-better`](../make-interfaces-feel-better/SKILL.md) — pixel-level tweaks, micro-interactions

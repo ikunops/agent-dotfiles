@@ -37,7 +37,8 @@ description: >
 | 双层同心徽章 | 内外圆偏移 | 内外两层 rect 中心差 ≤ 1.5px；量测脚本与三层根因见 frontend-ui-consistency「实测补遗 6」 |
 | 文本对比度 | ≥ 4.5:1（大字号 3:1） | 前景/背景亮度计算（WCAG AA） |
 | 标题水平偏移 | 同组标题中心偏差 ≤ 1.5px | 量两矩形中心 x 差 |
-| 图标体系 | 生产 UI 零 emoji / Unicode 符号字图标（`▸ ▾ ▶ ◀ ‹ ›` 等缺字会渲染成月牙/方框） | 源码层 grep + 目标系统真实渲染复核（icon-finder 负责替代方案，no-emoji-ui 负责禁用范围） |
+| 图标体系 | 生产 UI 零 emoji / Unicode 符号字图标（`▸ ▾ ▶ ◀ ‹ ›` 等缺字会渲染成月牙/方框） | 源码层 grep + 目标系统真实渲染复核（icon-finder 负责替代方案，frontend-hygiene 负责禁用范围与 grep 清单） |
+| 调试残留 | `debugger` 零命中；TODO/FIXME/console.log 命中项逐条有理由或清零 | 源码层 grep，清单见 frontend-hygiene 第二节（原 no-emoji-ui 已并入） |
 | 末锚点顶到头 | `gap = 锚点 top − sticky/fixed header bottom ≤ 1px` | 有吸顶导航 + 锚点导航必测；量 `maxScrollY` 与 `scrollPaddingTop`，见 `anchor-scroll-ceiling` |
 
 阈值冲突时项目配置优先；本表只定义默认值，不覆盖项目值；本表优先于口头"我觉得没问题"。
@@ -206,6 +207,7 @@ S：P 个组件 × 状态矩阵，缺状态 K 处
 
 - 同类项核查方法论 → debug-and-refactor（本 skill 是其验收场景的执行器）
 - 矩形相交/几何核算公式 → layout-guardrails（下沉层，复用不重写）
+- 源码层 grep 手段（图标禁用/注释纪律/调试残留）→ frontend-hygiene（本 skill 第①层的手段来源）
 - 锚点滚动天花板（末锚点顶不到头）→ anchor-scroll-ceiling（Y 轴滚动余量陷阱，含量测脚本与修复）
 - 性能指标（LCP/INP/CLS）→ web-perf，与本 skill 并列互补：它管快不快，本 skill 管对不对
 - 验收发现的坑要沉淀 → project-memory-sculptor [待确认] 提案
