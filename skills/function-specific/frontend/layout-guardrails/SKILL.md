@@ -60,3 +60,11 @@ Rules:
 Layout must satisfy "content needs ≤ container capacity" arithmetically, not visually.
 Any element using `w-fit`/fit-content inside a fixed-width parent can overflow by max-content width —
 sizing decisions and the rect-based overlap check live in [`checklist.md`](./checklist.md) §几何核算.
+
+## Scroll Ceiling (Y 轴滚动余量)
+When a sticky/fixed header meets `scroll-padding-top`, the **last** anchor can fail to reach the header's
+bottom edge when `tail < viewportHeight - scrollPaddingTop`, because `targetScroll = docTop - scrollPaddingTop`
+exceeds `maxScrollY` (`docTop = getBoundingClientRect().top + scrollY`, not `offsetTop`).
+This is a geometric ceiling, not a tab/JS bug; diagnose by measuring `gap` and fix by adding footer
+`padding-bottom` (increase scroll room), never by altering anchor logic. Full rule + measurement snippet:
+`anchor-scroll-ceiling` skill.
