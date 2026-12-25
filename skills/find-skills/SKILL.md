@@ -194,6 +194,8 @@ rg -il "关键词" "$DOTFILES/skills/" --glob "SKILL.md"
 
 ## 外部生态查找（本地无匹配才走）
 
+> **与 AGENTS.md 铁律 8「造轮子检查」的分工**：铁律 8 是**行为门禁**——写通用能力前必须先查本地 + GitHub，任何会话生效；本节是**查到之后的执行手册**——怎么搜、怎么装、质量线怎么卡。被铁律 8 指过来的，直接用本节命令。
+
 **Key commands:**
 
 - `npx skills find [query] [--owner <owner>]` - Search for skills interactively or by keyword
