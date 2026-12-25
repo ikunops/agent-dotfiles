@@ -12,6 +12,7 @@
 |---|---|---|
 | `project-cartographer` | 项目测绘师：闭环结构地图（A/B/C/D 四型 + 形态牌） | 倒模参考项目 / 体检自己项目 / 摸清任何代码库 |
 | `understanding-anything` | 思维框架教练（第一性原理/费曼/格栏…） | 想真正理解任何复杂事物，非代码专属 |
+| `knowledge-completeness` | 知识笔记生成方法（来源骨架→单元落位→深度→自审返工，含质量 rubric 与模板） | 做笔记/写学习资料/整理成完整笔记/讲透/系统学习/操作手册 |
 | `archify` | 架构/时序/数据流图 → 交互 HTML（带验收） | 测绘收尾的摘要图、文档配图、美化 Mermaid |
 | `project-memory-sculptor` | 项目记忆塑形 | 沉淀项目长期记忆；bootstrap 初始化接手无记忆项目 |
 | `web-app-capability-mining` | Web 产品能力面挖掘（读 i18n 语言包 + 前端 chunk 名当权威词汇表） | 摸清某工具到底有哪些功能、竞品能力对比、避免只读文档导致大面积遗漏 |
