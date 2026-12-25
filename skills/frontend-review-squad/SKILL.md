@@ -25,7 +25,7 @@ description: 前端审查小分队（SOP 编排）：十个 skill 组成的设�
 | 5 | `design-taste-frontend` | 设计刻度 | 字号模数档位；圆角同心体系；间距节奏；色彩承诺（语义 token vs 硬编码色） |
 | 6 | `make-interfaces-feel-better` | 手感 | 动效时长一致性；阴影/边框光学；hover 反馈覆盖；过渡范围 |
 | 7 | `ui-ux-pro-max` | UX/无障碍对账 | 按其 P1→P10 优先级表：对比度 4.5:1、触区 44px、焦点环补偿、`prefers-reduced-motion`、表单标签、图表可达性 |
-| 8 | `hallmark` | 反 AI 味 | token 纪律（内联 hex/rgb 绕过 token 块）；斜体标题；emoji 当图标；伪造指标；移动端硬底线（320/375/414/768） |
+| 8 | `hallmark` | 反 AI 味 | token 纪律（内联 hex/rgb 绕过 token 块）；斜体标题；emoji / Unicode 符号字当图标（缺字月牙）；伪造指标；移动端硬底线（320/375/414/768） |
 | 9 | `impeccable` | 审美总裁判 | 以其 Operate 模式判总：可扫读性、一致性、真实使用场景优先于表达——用于裁决"改不改"的优先级 |
 | 10 | `frontend-ui-consistency` | **一致性基线 + 触发清单** | 众数判定（跨页面/跨文件是否同值）+ 长尾离群 + 完整组件触发清单；**立场：数值没有绝对标准，同一程序内一致才是标准**；**数据增长模型与自适应边界（固定结构 / 单条内容变长 / 增长型同类集合）**；实测补遗：无 class 按钮扫描、图标父容器假设、弹窗态检查（文字级重叠/双圆同心）、同角色离群 diff 定位 |
 
@@ -75,8 +75,9 @@ description: 前端审查小分队（SOP 编排）：十个 skill 组成的设�
 > × 与首行文字的重叠（用文字级 Range 量，元素盒重叠是误报）、头像徽章的双圆同心
 >（外圈 w===h，`border-radius:50%` 在非正方盒上是椭圆）、圆内文字居中。
 > 实测案例与检测脚本见 `frontend-ui-consistency` 的「实测补遗 6/7」；页面级扫描通过 ≠ 弹窗态通过。
-> · **交互态（interaction states）**——聚焦 / hover / active / 加载中 / 展开态是另一张独立检查面：
-> 页面默认态全绿 ≠ 交互后不露馅（聚焦双框、图标占位、白底白框四案例见 Step 3·6）。
+> · **交互态与图标字形**——聚焦 / hover / active / 加载中 / 展开态是另一张独立检查面：
+> 页面默认态全绿 ≠ 交互后不露馅（聚焦双框、图标占位/缺字月牙、白底白框四案例见 Step 3·6）；
+> emoji / Unicode 符号字当图标见 `no-emoji-ui`，聚焦单框规则见 `frontend-ui-consistency`。
 > · **合并产物核对**——从上游/旧版本合并代码后，ICON 表、组件 class、主题变量块这三类
 > 是最常被整块丢 key / 丢规则 / 重复定义的（实测：合并丢 `external` 图标、`:root` 与
 > `[data-theme]` 各被定义两遍且值不同）。合并后先跑这三类的机械对账再谈其他。
@@ -124,15 +125,19 @@ description: 前端审查小分队（SOP 编排）：十个 skill 组成的设�
 **这一步专治「默认态全绿、一交互就露馅」**。静态审查和几何比对量的是**默认渲染态**；
 用户报的视觉 bug 往往只在**交互后**出现——聚焦、hover、展开、加载中。四类实测案例：
 
-1. **聚焦双框**：`input:focus` 画 box-shadow 光圈 + `input:focus-visible` 又画 outline，
-   鼠标点击时**两条规则同时命中** → 光圈外再套一圈描边。检查：全文件 grep
-   `:focus` 与 `:focus-visible` 是否对同一元素叠加两种"框"视觉；运行时用
-   **CDP `Input.dispatchMouseEvent` 真点**（`.focus()` 不产生 `:focus-visible` 语义，模拟不出来），
-   再读 computedStyle 的 outline/boxShadow。
-2. **图标占位空转**：图标表缺 key 时 `svg(k)` 输出 `<path d="undefined">`——
+1. **聚焦双框**：两类根因都必须查。① `input:focus` 画 box-shadow 光圈 + `input:focus-visible` 又画 outline，
+   鼠标点击时**两条规则同时命中** → 光圈外再套一圈描边；② Tailwind reset `*, ::before, ::after { border:0 solid }`
+   没放进 `@layer base`，压掉 `border` 工具类 → 默认边框不可见、聚焦时 ring 才出现，观感同样是“点击后多出一个框”。
+   检查：全文件 grep `:focus` / `:focus-visible` 是否叠两套框，确认 reset 在 `@layer base`；运行时用
+   **CDP `Input.dispatchMouseEvent` 真点**（`.focus()` 不产生 `:focus-visible` 语义，模拟不出来）并补 Tab 键盘聚焦，
+   再读 computedStyle 的 outline / boxShadow / border。规则正文见 `frontend-ui-consistency`。
+2. **图标占位空转 / 缺字月牙**：① 图标表缺 key 时 `svg(k)` 输出 `<path d="undefined">`——
    **几何完全正常**（盒子照占 16px+gap），但什么都没画 →「按钮宽度和文字长度对不上」。
    检查：全页扫 `svg path` 的 `d` 属性，出现 `undefined`/`null`/空即 FAIL；静态层面用
-   `ICON 表 keys × svg("...") 调用名` 求差集。**几何相等 ≠ 视觉正确**，这条是度量体系的死角。
+   `ICON 表 keys × svg("...") 调用名` 求差集。② 用 `▸ ▾ ▶ ◀ ‹ › ⏮ ⏭ ■ ● ○ ✓ ✕ ⚠` 等 Unicode 符号字
+   当折叠/分页/状态图标，字体缺字形时 fallback 会渲染成月牙/方框——尤其检查状态栏、侧栏、树行左侧。
+   源码 grep emoji 与上述符号字，出现在按钮/折叠/状态位即 FAIL，统一换内联 SVG 或 CSS 几何（见 `no-emoji-ui`）。
+   **几何相等 ≠ 视觉正确**，这条是度量体系的死角。
 3. **hidden 失效**：HTML `hidden` 属性只是 UA 默认 `display:none`（特异性 0,0,1），
    任何类选择器（如 `.who{display:flex}`，0,1,0）都能盖掉 → 该藏的元素照样占位显示成空白块。
    检查：`querySelectorAll('[hidden]')` 逐个断言 `getComputedStyle().display === 'none'`。
@@ -141,7 +146,7 @@ description: 前端审查小分队（SOP 编排）：十个 skill 组成的设�
    视觉即「一个框变成两个」。检查：按**亮度差**判定——`|lum(borderColor) − lum(backgroundColor)| < 12` 即"看不见的框"。
 
 **执行要求**：以上四项各对应一条**运行时断言**，不是目测项；交互态断言未建立前，
-不允许对「已修复交互视觉 bug」出具"已验证"结论。
+不允许对「已修复交互视觉 bug」出具"已验证"结论。聚焦双框、缺字月牙、emoji 图标均为交付门禁。
 
 ### Step 4 — UX/无障碍 + 反 AI 味（成员 7/8）
 

@@ -285,7 +285,7 @@ grep -rhoE '<[A-Z][A-Za-z0-9]*' src --include=*.tsx --include=*.jsx | sort | uni
 
 | # | 维度 | 典型漏法 |
 |---|---|---|
-| 1 | **状态集**（默认/hover/active/**focus-visible**/disabled/**loading**/**error**/**empty**） | 只写了默认态，其它态退化成"没反应"或"空白" |
+| 1 | **状态集**（默认/hover/active/**focus-visible**/disabled/**loading**/**error**/**empty**） | 只写了默认态，其它态退化成"没反应"或"空白"；聚焦时同时叠两套框 |
 | 2 | **可访问性** | 键盘不可达；`outline:none` + 失效色 = **焦点完全不可见**；无 aria/role；对比度 <4.5:1；未处理 `prefers-reduced-motion`；触摸目标 <44px |
 | 3 | **多主题 / 暗色** | token 只在浅色主题有定义 → 深色下**静默失效**（见 `debug-and-refactor` E12） |
 | 4 | **数据格式与空值** | 千分位、百分比、日期时间格式、文件大小单位、**空值占位**（`—` / `0` / "暂无"）各页面不统一 —— 多页面不一致的重灾区 |
@@ -296,11 +296,30 @@ grep -rhoE '<[A-Z][A-Za-z0-9]*' src --include=*.tsx --include=*.jsx | sort | uni
 | 9 | **边界数据** | 超长文本、超宽表格、0 行 / 1 行 / 10000 行、极端数值、空字符串 vs null |
 | 10 | **组件 API 一致性** | 同类组件的 props / 事件命名是否统一（`size` vs `scale`、`value` vs `modelValue`、`onChange` vs `onUpdate`）—— 不统一的话，抽公共组件时会卡死 |
 | 11 | **反馈一致性** | 成功/失败提示的位置与时长、破坏性操作二次确认的措辞 |
-| 12 | **图标规范** | 尺寸档位、线宽、风格（线性 vs 面性）、图标与文字间距；emoji 当图标见 `no-emoji-ui` |
+| 12 | **图标规范** | 尺寸档位、线宽、风格（线性 vs 面性）、图标与文字间距；emoji / Unicode 符号字当图标（缺字会渲染成月牙）见 `no-emoji-ui` |
 | 13 | **表格专项** | 列宽策略、粘性表头、横向滚动、行内操作、批量选择、分页位置 |
 | 14 | **打印与缩放** | 打印样式、浏览器 200% 缩放、窄屏 320px |
 
 这些维度**不依赖组件清单**：页面里出现任何组件，都该按这 14 条过一遍（配合上面的 6 维模板）。
+
+## 聚焦态单一框与图标字形（实测硬规则）
+
+### 1. 输入框点击只能有一个框（聚焦双框 FAIL）
+
+输入框 / 文本域 / 下拉框在一次真实点击或 Tab 聚焦后，**只能看到一套聚焦视觉**：边框变色，或一层 ring/outline，二选一。出现两圈描边、聚焦瞬间“多出一个框”、默认边框消失只剩聚焦框，均按 FAIL。
+
+两类真实根因都要查：
+
+1. **`:focus` 与 `:focus-visible` 叠框**：`:focus` 画 `box-shadow` 光圈 + `:focus-visible` 又画 `outline`，鼠标点击时两条规则同时命中 → 光圈外再套一圈。合并成一套规则；若用 `outline: none`，必须保留可见的边框变色或唯一焦点环，不能把键盘焦点也删掉。
+2. **CSS reset 吃掉了正常边框**：Tailwind 的 `*, ::before, ::after { border: 0 solid }` 若不在 `@layer base`，会压过 `border` 工具类 → 输入框默认边框不可见，聚焦时 ring 才出现，观感就是“点击后多了一个框”。reset 必须放进 `@layer base`，并确认输入控件默认 `border-width` 为预期值。
+
+缺失组件类导致浏览器 `appearance: auto` 原生边框与自定义边框叠加，也属于此列。
+
+**验证**：必须用真实鼠标点击 + Tab 键各走一次，读 `getComputedStyle` 的 `outline` / `boxShadow` / `border`，并截图/量框；只量默认态不算通过。
+
+### 2. Unicode 符号字不做图标（缺字→月牙）
+
+`▸ ▾ ▶ ◀ ‹ › ⏮ ⏭ ■ ● ○ ✓ ✕ ⚠` 等不能当折叠箭头、分页、执行、状态点或按钮图标：字体缺字形时 fallback 会变成弧形（用户称“月牙”）或方框。统一用内联 SVG 或 CSS 几何；完整禁用范围、例外与 grep 清单见 `no-emoji-ui`。状态栏/侧栏/树行左侧出现月牙时，先查 glyph 与 CSS 边框链，不要只调圆角。
 
 ## 页面骨架与跨页面一致（**本规范的重点**）
 
@@ -346,6 +365,8 @@ grep -rhoE '<[A-Z][A-Za-z0-9]*' src --include=*.tsx --include=*.jsx | sort | uni
 - 禁止每个页面自己写一套按钮、卡片、搜索栏（同 B3/B4：有组件库走组件库，vanilla 走既有类与模式）。
 - 禁止"看起来差不多"就新造一个组件（先跑「公共组件判定」三问）。
 - rgba 阴影：有 shadow token 走 token；无 token 时集中定义一次，禁止同一阴影值在文件里抄三份。
+- 禁止输入控件聚焦时叠加两套框（`:focus` + `:focus-visible` / 边框 + outline / reset 丢失默认边框导致聚焦才出现第二个框）；必须保留一条可见且唯一的焦点指示。
+- 禁止用 emoji 或 Unicode 符号字（`▸ ▾ ▶ ◀ ‹ ›` 等）做图标、折叠箭头、状态点、分页/操作按钮；统一 SVG / CSS 几何（见 `no-emoji-ui`）。
 
 ## AI 输出前自查
 
@@ -354,6 +375,8 @@ grep -rhoE '<[A-Z][A-Za-z0-9]*' src --include=*.tsx --include=*.jsx | sort | uni
 - [ ] 跨页面同角色控件取值一致？（跑脚本看"跨文件分歧"）
 - [ ] 标题层级按项目既有档位？卡片不超过 3 层？
 - [ ] 只有一个主按钮？空/加载/错误态复用同一套？
+- [ ] 输入框真实点击 + Tab 聚焦各一次，确认只有一个焦点框，且默认 border 没被 reset 吃掉？
+- [ ] 侧栏/状态栏/树行/分页/折叠按钮没有 emoji 或 Unicode 符号字形（无月牙/缺字），图标走 SVG/CSS？
 - [ ] 是否跑了 `python scripts/audit_ui_consistency.py --root <前端源码>`？
 
 ## 脚本的可靠性分级
