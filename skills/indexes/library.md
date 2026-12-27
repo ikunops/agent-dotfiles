@@ -1,15 +1,16 @@
 # 库层索引（Internal Node）
 
 > 本页是三层索引的中间节点：根入口为 `../INDEX.md`，叶子为分类目录下的
-> `SKILL.md`。库层默认关闭隐式调用，按任务相关度和触发词按需取用。
+> `SKILL.md`。库层默认关闭隐式调用（例外：28 个高频技能经 `scripts/optin-skills.py` 放开隐式调用），按任务相关度和触发词按需取用。
 >
 > 本页按真实目录分组；分组里的数量必须与磁盘保持一致。新增库层件时同时更新
 > 分组数量与根索引摘要。`scripts/audit-skills.py --strict` 会核对双向登记。
 
-## 库层分类清单（210 个，gate 后不进常驻索引，按需取用）
+## 库层分类清单（209 个，gate 后不进常驻索引，按需取用）
 
 > 2026-09-30：以下技能已通过 agents/openai.yaml 的 policy.allow_implicit_invocation: false
-> 退出常驻索引（实测省 77% 索引 token）。用法：用 $技能名 显式调用，
+> 退出常驻索引（实测省 77% 索引 token）。当前 209 个库层中 181 个已 gate 关闭、28 个高频技能
+> 经 scripts/optin-skills.py 放开隐式调用。用法：用 $技能名 显式调用，
 > 或按下表定位后直接读该技能的 SKILL.md。撤销：python scripts/gate-library-skills.py --revert --apply
 
 **framework-specific/fastapi**（1）

@@ -5,24 +5,24 @@
 ## 仓库结构
 
 ```
-opencode-dotfiles/
-├─ skills/
+agent-dotfiles/
+├─ skills/                      # 技能库（根索引 skills/INDEX.md → indexes/ 三个中间页）
 │  ├─ platform-specific/        # 按平台分类
-│  ├─ framework-specific/        # 按框架分类
-│  └─ function-specific/         # 按功能域分类
-├─ knowledge/
-│  └─ ai-safety/                 # AI 安全专业知识库
-├─ scripts/
-│  ├─ classify-skills.ps1        # 技能分类脚本
-│  ├─ init-security.ps1          # 初始化安全技能到本地
-│  └─ validate-security.ps1      # 验证安全技能是否已安装
-├─ configs/
-│  └─ security/                  # 安全相关配置
-├─ platforms/                    # 平台特定配置
-├─ plugin/                        # 插件（自动发现）
-├─ README.md                     # 总览
-└─ QUICKSTART.md                 # 快速开始
+│  ├─ framework-specific/       # 按框架分类
+│  └─ function-specific/        # 按功能域分类
+├─ skills-archive/              # 归档技能（移动非删除）
+├─ knowledge/                   # 知识库
+├─ scripts/                     # 维护脚本（含 hooks/pre-push）
+├─ platforms/                   # 平台特定配置
+├─ plugin/                      # 插件（自动发现）
+├─ design-systems/              # 设计系统
+├─ opencode.base.jsonc          # 基础配置（跨平台）
+├─ AGENTS.md                    # 全局工作规则
+├─ README.md                    # 总览
+└─ QUICKSTART.md                # 快速开始
 ```
+
+完整说明见 [`../README.md`](../README.md)。
 
 ## 快速开始
 

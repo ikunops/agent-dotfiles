@@ -1,11 +1,11 @@
 ---
 name: find-skills
-description: "任务路由器：把任务的自然语言翻译成一条「当前任务的 skill 链」—— L0 项目记忆直达 → L1 路由表组链 → L2 执行收口 → L3 条件沉淀。当用户问「有没有 skill 能做 X」「这个怎么做」「帮我找个 skill」「能不能扩展个能力」，或任务需要跨测绘/开发/测试/审查多阶段协同、需要判断该挂哪些 skill 时使用。Triggers: find a skill, how do I do X, is there a skill that can, route this task."
+description: "任务路由器：把任务的自然语言翻译成一条「当前任务的 skill 链」—— L0 项目记忆直达 → L1 路由表组链 → L2 执行 → L3 条件沉淀。当用户问「有没有 skill 能做 X」「这个怎么做」「帮我找个 skill」「能不能扩展个能力」，或任务需要跨测绘/开发/测试/审查多阶段协同、需要判断该挂哪些 skill 时使用。Triggers: find a skill, how do I do X, is there a skill that can, route this task."
 ---
 
 # Find Skills
 
-本文件是**任务路由器**：把任务自然语言翻译成一条「当前任务的 skill 链」。四层模型——L0 项目记忆直达 → L1 本表组链 → L2 外部生态 → L3 条件沉淀。
+本文件是**任务路由器**：把任务自然语言翻译成一条「当前任务的 skill 链」。四层模型——L0 项目记忆直达 → L1 路由表组链（含本地检索与外部生态兜底）→ L2 执行 → L3 条件沉淀。
 
 ## 任务生命周期（skill 链的组法）
 
@@ -116,7 +116,6 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | K8s / kubectl / 集群 / Pod / Deployment / Docker / Istio / 服务网络 / 集群搭建 · kubernetes / cluster | `k8s-knowledge`（顶层与 function-specific/devops/ 各一份） | 36 专题运维知识库检索（含 CI/CD、网络、存储、监控、安全）；问 K8s 先查它，不现场凭记忆答 |
 | CI/CD 基础设施 / 流水线搭建 / 发布策略 · CI pipeline / release strategy | 按 CI 所在平台取：K8s 语境 → `k8s-knowledge` CI/CD 专题；Cloudflare 部署 → 下沉层 cloudflare 系列（见 G） | "流水线"两义：基础设施搭建归这里；指多 skill 端到端交付流程才归 `delivery-pipeline`（A 组） |
 | Cloudflare Workers/Pages/KV/R2/D1 · wrangler / workers | `cloudflare` `wrangler` `workers-best-practices` `durable-objects`（下沉：function-specific/cloud/） | Cloudflare 边缘开发部署全家桶；Zero Trust → `cloudflare-one`；邮件 → `cloudflare-email-service`；Agents SDK → `agents-sdk` |
-| Turnstile 人机验证 / bot 校验 · captcha / turnstile | `turnstile-spin` | Turnstile 端到端接入（widget 创建+嵌入+服务端校验）；其他验证码不适用 |
 
 ### E. 浏览器 / 视觉 / 数据
 
@@ -130,7 +129,6 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 
 | 触发关键词（中 / 英） | skill | 适用边界（一句话） |
 |---|---|---|
-| 需求拷问 / 方案评审 / 压力测试这个计划 / 帮我把把关 · grill me / stress-test this plan | `grill-me` | 对**计划/设计**逐分支拷问到达成共识；代码层面的删减审查是 `ponytail-review`，别混 |
 | 项目测绘 / 摸清这个项目结构 / 竞品倒模 / 给项目做体检 · map the codebase / reverse-engineer | `project-cartographer` | 产出闭环结构地图（后端层级+前端层级+双向映射矩阵）；倒模场景配 `delivery-pipeline` P1 使用 |
 | 沉淀经验 / 记住这个坑 / 写进项目规则 · remember this / project memory | `project-memory-sculptor` | [待确认]→[已生效] 工作流维护 AGENTS.md；节制使用，不是每个任务都值得沉淀 |
 | 真正理解 X / 第一性原理 / 费曼技巧 · understand deeply / first principles | `understanding-anything` | 思维框架教练，非代码专属 |
@@ -160,23 +158,21 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | GitHub 趋势 / 热门项目 · trending repos | `github-trending-cn` | 按日/周/月抓 trending，自带零依赖脚本 |
 | 文档转 Markdown / Word/PPT/Excel 提取 · convert to md | `markitdown-skill` | 微软 MarkItDown，含 OCR 与音频转写 |
 | MCP 服务器管理 / 列出/配置/调用 MCP · mcp servers | `mcporter` | mcporter CLI 管理 MCP；配置排障归官方镜像 |
-| NotebookLM / 生成播客/视频摘要 · notebooklm | `notebooklm-studio` | 导入源 + 生成产物，需 Google 环境 |
 | 生成图片 / 改图 / AI 画图 · image generation | `nano-banana-pro` | Gemini 3 Pro 文生图/改图；看图描述归 vision-eyes |
 | 画草图 / Excalidraw 图 · diagram sketch | `excalidraw-diagram` | Excalidraw 源文件与渲染（.venv 已剔除，uv 同步重建）；交互 HTML 图归 archify |
 | 浏览器登录态 / 哪个 profile 登着 · browser profile session | `browser-profile-diag` | 只读定位 Chrome/Edge 活会话，不启动浏览器 |
 | HTML dashboard 回归 / 单文件页面测试 · dashboard regression | `html-dashboard-regression` | 单文件 SPA/管理面板专项；多页验收归 ui-acceptance |
 | 生成 PDF / 好看的 PDF / 填 PDF 表单 · pdf design | `minimax-pdf` | 设计感 PDF（生成/填表/重排版）；纯读写归官方 pdf |
-| 安卓原生开发 / Compose / Material 3 · android native | `android-native-dev` | 原生开发指南；模拟器设备自动化归官方 android-dev |
 | 优化 skill / 给 SKILL.md 评分 · skill optimizer | `darwin-skill` | 8 维自动评审；造 skill 归 skill-creator |
 | K8s 避坑 / probe 配置 / RBAC · k8s pitfalls | `k8s-pitfalls` | 常见坑速查；36 专题知识库归 k8s-knowledge，互补 |
 
 未收编（skillhub 同源重复，WorkBuddy 侧备份保留）：agent-browser-core、agent-team-orchestration__skillhub。存疑未动：frontend-dev、university-applications（名实不符，待用户处置）。
 
+> 已归档、不再路由（位于 `skills-archive/`，需要时按恢复流程移回并重新登记）：`turnstile-spin`、`grill-me`、`notebooklm-studio`、`android-native-dev`。
+
 ## 本地检索（路由表没覆盖时的兜底）
 
-**库层 207 个已退出常驻索引**（`agents/openai.yaml` 的 `policy.allow_implicit_invocation: false`），
-路由表 + 下面的检索是找到它们的通道。先读 `skills/INDEX.md` 根索引，再进入
-`skills/indexes/library.md` 的分类清单；命中后直接读叶子的 `SKILL.md`。
+**库层 209 个中 181 个已退出常驻索引**（`agents/openai.yaml` 的 `policy.allow_implicit_invocation: false`；另有 28 个高频技能经 `scripts/optin-skills.py` 放开隐式调用），路由表 + 下面的检索是找到它们的通道。先读 `skills/INDEX.md` 根索引，再进入 `skills/indexes/library.md` 的分类清单；命中后直接读叶子的 `SKILL.md`。
 
 ```bash
 # dotfiles 仓库根：按本机实际情况取，别硬编码用户名

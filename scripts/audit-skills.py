@@ -258,6 +258,20 @@ def main() -> int:
     active = [d for d in rest if d.parent == SKILLS]
     library = [d for d in rest if d.parent != SKILLS]
 
+    gate_false = gate_true = gate_missing = 0
+    for d in library:
+        y = d / "agents" / "openai.yaml"
+        if not y.is_file():
+            gate_missing += 1
+            continue
+        m = re.search(r"^\s*allow_implicit_invocation\s*:\s*(\S+)", read_text(y), re.M)
+        if not m:
+            gate_missing += 1
+        elif m.group(1).strip().lower() == "true":
+            gate_true += 1
+        else:
+            gate_false += 1
+
     (idx_active, idx_library, idx_external, idx_duplicates,
      page_errors, library_sections) = index_layers()
     findings = {"shell": [], "fm": [], "fm_info": [], "dup": [], "nested": [],
@@ -374,6 +388,32 @@ def main() -> int:
     disk_active = {d.name for d in active}
     disk_library = {d.name for d in library}
 
+    # ---------- F2 索引摘要数字 ----------
+    # 根页 / 库层页头部写的数量是给人看的导航数字，最容易悄悄过期，单独与磁盘核对。
+    index_text = read_text(INDEX)
+    for pattern, actual, label in (
+        (r"中间节点：(\d+) 个顶层活跃技能", len(active), "活跃层"),
+        (r"中间节点：(\d+) 个库层技能", len(library), "库层"),
+    ):
+        m = re.search(pattern, index_text)
+        if m and int(m.group(1)) != actual:
+            findings["tree"].append({
+                "path": "skills/INDEX.md",
+                "why": "%s摘要写 %s 个，磁盘实际 %d 个" % (label, m.group(1), actual),
+            })
+    m = re.search(r"中间节点：(\d+) 个外部本地依赖", index_text)
+    if m and int(m.group(1)) != len(idx_external):
+        findings["tree"].append({
+            "path": "skills/INDEX.md",
+            "why": "外部本地依赖摘要写 %s 个，外部页登记 %d 个" % (m.group(1), len(idx_external)),
+        })
+    m = re.search(r"库层分类清单（(\d+) 个", read_text(INDEX_PAGES["library"]))
+    if m and int(m.group(1)) != len(library):
+        findings["tree"].append({
+            "path": "skills/indexes/library.md",
+            "why": "库层分类清单写 %s 个，磁盘实际 %d 个" % (m.group(1), len(library)),
+        })
+
     for n in sorted((idx_active | idx_library) - disk):
         findings["index"].append({"path": n, "why": "索引登记了但磁盘没有"})
     for n in sorted(disk_active - idx_active - idx_external):
@@ -423,7 +463,8 @@ def main() -> int:
     total = sum(len(v) for k, v in findings.items() if k != "fm_info")
 
     if args.json:
-        print(json.dumps({"scale": {"active": len(active), "library": len(library), "meta": len(meta)},
+        print(json.dumps({"scale": {"active": len(active), "library": len(library), "meta": len(meta),
+                                    "gate": {"off": gate_false, "on": gate_true, "missing": gate_missing}},
                           "total_findings": total, "findings": findings},
                          ensure_ascii=False, indent=2))
         return 1 if (args.strict and total) else 0
@@ -437,6 +478,7 @@ def main() -> int:
     print("  库存层（分类目录，按需取用）  %d" % len(library))
     print("  .system（客户端官方件）      %d" % len(meta))
     print("  外部本地依赖（不随仓库跟踪）  %d" % len(idx_external))
+    print("  库层 gate                    关闭 %d / 放开 %d / 未设 %d" % (gate_false, gate_true, gate_missing))
     print("  三层索引中间页               %d" % len(INDEX_PAGES))
     print("  合计                        %d" % (len(active) + len(library) + len(meta)))
 

@@ -6,21 +6,20 @@
 ## 仓库结构
 
 ```
-opencode-dotfiles/
-├─ skills/
-│  ├─ platform-specific/       # 按平台分类
+agent-dotfiles/
+├─ skills/                      # 技能库（根索引 skills/INDEX.md → indexes/ 三个中间页）
+│  ├─ platform-specific/        # 按平台分类
 │  ├─ framework-specific/       # 按框架分类
 │  └─ function-specific/        # 按功能域分类
-├─ knowledge/
-│  └─ ai-safety/                # AI 安全专业知识库
-├─ scripts/
-│  ├─ classify-skills.ps1       # 技能分类脚本
-│  ├─ init-security.ps1         # 初始化安全技能到本地
-│  └─ validate-security.ps1     # 验证安全技能是否已安装
-├─ configs/
-│  └─ security/                 # 安全相关配置
-├─ platforms/                   # 平台特定配置
-├─ plugin/                       # 插件（自动发现）
+├─ skills-archive/              # 归档技能（移动非删除，恢复方式见下文）
+├─ knowledge/                   # 知识库（ai-safety、alert-rules、architecture 等）
+├─ scripts/                     # 维护脚本（audit-skills、sync-skills-links、hooks/pre-push 等）
+├─ platforms/                   # 平台特定配置（windows / linux）
+├─ plugin/                      # 插件（自动发现：superpowers.js、vision.ts）
+├─ design-systems/              # 设计系统
+├─ docs/                        # 文档
+├─ opencode.base.jsonc          # 基础配置（跨平台）
+├─ AGENTS.md                    # 全局工作规则
 ├─ README.md                    # 总览
 └─ QUICKSTART.md                # 快速开始
 ```
@@ -104,9 +103,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\validate-security.ps1
 Hookify 规则用于在运行时拦截危险操作。按生效范围可分为两层：
 
 - **全局规则**：`~/.claude/hookify/`
-- **项目规则**：`skills/function-specific/development-workflow/ai-safety-sop/hooks/`
+- **项目规则**：本仓**不保存** hookify 规则文件；`ai-safety-sop` 给出安全阻断准则、`hookify-rules` 给出规则语法，需要时用 `/hookify` 在 `~/.claude/hookify/` 生成。
 
-当前已启用的规则文件均为 `.local.md`，示例如下：
+规则文件均为 `.local.md`，示例如下：
 
 ```yaml
 ---
@@ -142,17 +141,7 @@ pattern: .*
 - `warn`：提醒，通常不硬阻断
 - `block`：直接阻断执行，需要用户确认后再继续
 
-当前仓库中建议按以下结构组织规则：
-
-```
-skills/function-specific/development-workflow/ai-safety-sop/hooks/
-├─ hookify.ai-force-plan-first.local.md
-├─ hookify.ai-block-dangerous-delete.local.md
-├─ hookify.ai-block-database-drop.local.md
-├─ hookify.ai-block-git-destructive.local.md
-├─ hookify.ai-block-service-stop.local.md
-└─ hookify.ai-block-docker-nuke.local.md
-```
+本仓不保存具体规则文件；按需用 `/hookify` 生成常见拦截规则（规划提醒、危险删除、数据库 DROP、破坏性 Git、停止服务、Docker 清理）。
 
 ## 平台适配
 
@@ -182,7 +171,13 @@ skills/function-specific/development-workflow/ai-safety-sop/hooks/
 python scripts/validate-shell-rules.py
 ```
 
-该检查已接入 `scripts/hooks/pre-push`，规则缺失、编码错误或关键约束被删都会阻止推送。
+这两项检查（`audit-skills.py --strict` 与 `validate-shell-rules.py`）已接入 `scripts/hooks/pre-push`，规则缺失、编码错误或关键约束被删都会阻止推送。启用方式（`setup.ps1` / `setup.sh` 会自动执行；手动 clone 时执行一次）：
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+临时绕过用 `git push --no-verify`。
 
 ## 使用方式
 
@@ -267,11 +262,11 @@ opencode mcp auth composio
 
 ```powershell
 # Windows
-git clone https://github.com/ikunops/opencode-dotfiles.git $env:TEMP\oc-bootstrap
+git clone https://github.com/ikunops/agent-dotfiles.git $env:TEMP\oc-bootstrap
 powershell -ExecutionPolicy Bypass -File $env:TEMP\oc-bootstrap\setup.ps1
 
 # Linux/macOS
-git clone https://github.com/ikunops/opencode-dotfiles.git /tmp/oc-bootstrap
+git clone https://github.com/ikunops/agent-dotfiles.git /tmp/oc-bootstrap
 bash /tmp/oc-bootstrap/setup.sh
 ```
 
@@ -370,7 +365,7 @@ npm install -g github:skyvanguard/infra-ops-mcp
 在任意机器修改后：
 
 ```powershell
-cd ~/.config/opencode
+cd ~/opencode-dotfiles
 git add .
 git commit -m "更新xxx"
 git push
@@ -379,7 +374,7 @@ git push
 其他机器同步：
 
 ```powershell
-cd ~/.config/opencode
+cd ~/opencode-dotfiles
 git pull
 ```
 
@@ -388,10 +383,12 @@ git pull
 | 文件 | 说明 |
 |------|------|
 | `opencode.base.jsonc` | 基础配置（跨平台） |
+| `opencode.jsonc` | 当前机器的完整配置（`opencode.base.jsonc` + `platforms/<平台>.jsonc` 合并结果，Windows 含 11 个 MCP） |
 | `platforms/windows.jsonc` | Windows 特定配置 |
 | `platforms/linux.jsonc` | Linux/macOS 特定配置 |
 | `setup.ps1` | Windows 同步脚本 |
 | `setup.sh` | Linux/macOS 同步脚本 |
+| `scripts/hooks/pre-push` | 推送前自动体检（需 `git config core.hooksPath scripts/hooks` 启用） |
 | `skills/` | 所有 Skills |
 | `plugin/` | 所有 Plugins（自动发现） |
 | `package.json` | npm 依赖（含 infra-ops-mcp） |

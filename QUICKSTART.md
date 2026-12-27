@@ -2,9 +2,9 @@
 
 ## 你已经拥有了什么
 
-- 23个 Skills（数据库、DevOps、开发流程等）
-- 3个 Plugins（superpowers、skill-creator 等）
-- 2个 MCP 服务器（92个基础设施工具 + 500+应用集成）
+- 285 个 Skills（76 个顶层活跃 + 209 个库层按需取用，另有 12 个外部本地依赖不随仓库跟踪）
+- 2 个本地插件（`superpowers`、`vision`；配置里另启用 `openkilo`、`opencode-skill-creator`）
+- 11 个 MCP 服务（infra-ops、composio、context7、cloudflare 系列等；跨平台基础 10 个 + Windows 专属 vmware-desktop 1 个）
 
 ## 如何使用
 
@@ -38,7 +38,7 @@ opencode mcp list
 
 ```powershell
 # 一键同步（需要先装 Node.js 和 OpenCode）
-git clone https://github.com/ikunops/opencode-dotfiles.git $env:TEMP\oc-bootstrap
+git clone https://github.com/ikunops/agent-dotfiles.git $env:TEMP\oc-bootstrap
 powershell -ExecutionPolicy Bypass -File $env:TEMP\oc-bootstrap\setup.ps1
 ```
 

@@ -123,9 +123,9 @@
 ## Skills 调用规范
 **任务第一步＝先路由（必做）**：开始任何任务前，先扫 skill 清单找匹配当前任务类型的 skill / 部门，命中就整套加载再用——不要靠临场判断猜测，不要跳过侦查。布局/等高/塌缩相关一律先走 `layout-guardrails` 几何核验。
 
-**看不到 ≠ 不存在（必读）**：常驻清单只列出部分技能，其余为省 token 被显式关闭了隐式调用（`allow_implicit_invocation: false`），它们已安装、可用，只是不在你眼前；全量以 `skills/INDEX.md` 为准。所以"我没找到对应的 skill"不能作为自己动手的理由。按顺序做：
+**看不到 ≠ 不存在（必读）**：常驻清单只列出部分技能，其余为省 token 被显式关闭了隐式调用（`allow_implicit_invocation: false`），它们已安装、可用，只是不在你眼前；全量账本是 `skills/INDEX.md` 根页与其下三个中间页 `skills/indexes/{active,library,external}.md`。所以"我没找到对应的 skill"不能作为自己动手的理由。按顺序做：
 
-1. 调 `find-skills` —— 它带全量路由表（含隐藏技能），告诉你该加载哪个
+1. 调 `find-skills` —— 它带任务路由表（含下沉技能入口），告诉你该加载哪个
 2. 若 `find-skills` 也不可达，先读 `skills/INDEX.md` 根索引，再按领域进入
    `skills/indexes/{active,library,external}.md`（三层路由，不读整份全量清单）
 3. 两条都空，才自己写；且要在回复里说明"查过 find-skills / INDEX，无匹配"
@@ -157,10 +157,10 @@
 - 项目测绘/结构探索 → `project-cartographer`（用户说"倒模""参考某项目来规划""帮我看看项目结构""有没有缺口/功能不全会用；含测绘、梳理前后端、检查前后端闭环）
 - 项目记忆沉淀/经验固化 → `project-memory-sculptor`
 
-三层降级策略：
-  L1：利用已有知识自主解决（零额外成本）
-  L2：读取项目 AGENTS.md 的 [已生效] 区块获取项目经验（低成本）
-  L3：git 搜索历史上下文（兜底，仅当前两层无效时使用）
+无 skill 匹配时的降级顺序（编号只是步骤序号，与 `find-skills` 的 L0–L3 路由分层无关）：
+  第 1 步：利用已有知识自主解决（零额外成本）
+  第 2 步：读取项目 AGENTS.md 的 [已生效] 区块获取项目经验（低成本）
+  第 3 步：git 搜索历史上下文（兜底，仅前两步无效时使用）
   git 搜索命令：
     git log --all --oneline --grep="关键词"
     git log -p --follow -- 文件路径

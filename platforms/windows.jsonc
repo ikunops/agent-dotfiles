@@ -2,5 +2,15 @@
   "shell": "pwsh",
   "skills": {
     "exclude": []
+  },
+  "mcp": {
+    "vmware-desktop": {
+      "type": "local",
+      "command": ["C:\\tools\\desktop-hypervisor-mcp\\desktop-hypervisor-mcp.exe"],
+      "enabled": true,
+      "env": {
+        "PATH": "F:\\Program Files (x86)\\VMware\\VMware Workstation;"
+      }
+    }
   }
 }

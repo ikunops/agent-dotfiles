@@ -2,7 +2,7 @@
 # OpenCode 配置一键同步脚本（Linux/macOS）
 # 用法: bash setup.sh
 
-REPO="https://github.com/ikunops/opencode-dotfiles.git"
+REPO="https://github.com/ikunops/agent-dotfiles.git"
 TARGET="$HOME/.config/opencode"
 # 持久保存（不再放 /tmp、也不再删除）—— sync-skills-links.py 需要一份常驻副本当权威来源，
 # 各客户端的 skills 目录链接都指向它。删掉它 = 所有客户端失去技能。
@@ -42,6 +42,10 @@ else
     git clone "$REPO" "$TEMP"
 fi
 
+# 启用仓库自带的 git hooks（push 前跑技能体检与 Shell 规则校验）
+git -C "$TEMP" config core.hooksPath scripts/hooks
+chmod +x "$TEMP/scripts/hooks/pre-push" 2>/dev/null || true
+
 # 安装依赖（包括 infra-ops-mcp）
 echo "📦 安装依赖..."
 cd "$TEMP" && npm install
@@ -49,16 +53,20 @@ cd "$TEMP" && npm install
 # 创建目标目录
 mkdir -p "$TARGET"
 
-# 读取基础配置和平台配置，合并生成最终配置
-# 这里简化处理，直接复制基础配置并修改 shell
-cp "$TEMP/opencode.base.jsonc" "$TARGET/opencode.jsonc"
-
-# 用 sed 修改 shell 配置
-if [[ "$OSTYPE" == "darwin"* ]]; then
-    sed -i '' 's/"powershell"/"bash"/g' "$TARGET/opencode.jsonc"
-else
-    sed -i 's/"powershell"/"bash"/g' "$TARGET/opencode.jsonc"
-fi
+# 合并基础配置与平台配置（shell / skills / mcp）
+MCP_SUMMARY=$(BASE="$TEMP/opencode.base.jsonc" PLAT="$TEMP/platforms/$PLATFORM.jsonc" OUT="$TARGET/opencode.jsonc" node -e '
+const fs = require("fs");
+const base = JSON.parse(fs.readFileSync(process.env.BASE, "utf8"));
+const plat = JSON.parse(fs.readFileSync(process.env.PLAT, "utf8"));
+const out = Object.assign({}, base, plat, {
+  mcp: Object.assign({}, base.mcp || {}, plat.mcp || {}),
+});
+fs.writeFileSync(process.env.OUT, JSON.stringify(out, null, 2) + "\n", "utf8");
+console.log("MCP " + Object.keys(out.mcp || {}).length + " 个");
+') || {
+    echo "❌ 合并 opencode.jsonc 失败"
+    exit 1
+}
 
 # 复制其他文件
 cp "$TEMP/tui.jsonc" "$TARGET/" 2>/dev/null || true
@@ -98,7 +106,7 @@ echo "✅ 配置同步完成！"
 echo ""
 echo "📌 当前配置:"
 echo "   Shell: bash"
-echo "   MCP: infra-ops + composio"
+echo "   MCP: $MCP_SUMMARY"
 echo ""
 echo "📌 启动 OpenCode:"
 echo "   opencode"
