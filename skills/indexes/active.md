@@ -68,7 +68,7 @@
 
 > 未收编（skillhub 同源重复，备份保留在 WorkBuddy）：agent-browser-core · agent-team-orchestration__skillhub。存疑未动：frontend-dev · university-applications（名实不符，待用户处置）。路由见 find-skills I 组。
 
-## ⑪ 内容生产与架构迁移（2026-10-02 入库）
+## ⑩ 内容生产与架构迁移（2026-10-02 入库）
 
 | skill | 一句话 | 什么时候用 |
 |---|---|---|
