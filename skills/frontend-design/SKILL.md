@@ -24,6 +24,21 @@ Before touching HTML, answer three questions in your plan:
 
 Pick an extreme direction and execute it with precision: brutalist, maximalist, editorial, retro-futuristic, organic, industrial, anti-design, swiss-modernist, zine-punk. Indecisive middles read as stock templates.
 
+## Floor before style
+
+Every direction below, including the extreme ones, sits on the same floor. When spacing or images were removed from acclaimed pages in blind comparison, the page stopped being acceptable on every site tested; broken alignment did the same on two of three. A page that breaks one of these does not read as a bolder direction; it reads as unfinished.
+
+- Images and media render: real assets, no gray or empty boxes, nothing stretched. No placeholder copy (`Lorem ipsum`, `undefined`, `NaN`, `{{var}}`) and no repeated identical text.
+- Spacing follows one scale: gaps that should match do match, and similar components share padding.
+- Edges that should align do align; separators and icons stay on the line of the text they belong to.
+- Nothing overlaps by accident, clips, overflows its container, or scrolls the page sideways. Overlap composed on purpose (a badge on a photo, a caption over a scrim) is fine; overlap that hides content is not. Two thin or faint things do not stack: a rule, a number or small type laid across a watermark reads as an accident. A frame belongs to the page and sits behind its content; fixed to the viewport, it rides above everything that scrolls past it.
+- A screen built as one screen fits one screen. On a page that snaps or pages by screen, no section is taller than the viewport and no frame is cut by a screen edge; a section that must be longer belongs on a page that scrolls freely.
+- One font size per level. Body text stays legible in size, line length and contrast, and the hierarchy reads at a glance.
+- Line breaks stay under control: a name or a list item is never split across lines, and no line is left with a single character. Keep each name unbreakable and let the line break at the separators.
+- No browser defaults left showing: links in default blue, buttons and inputs without styling.
+
+Most of this is measurable. `frontend-ui-consistency` owns the values; `ui-acceptance` and `layout-guardrails` own overflow and overlap. Check with them rather than trusting the eye.
+
 ## Typography
 
 Pair a distinctive display face with a refined body face. Avoid Inter, Roboto, Arial, and generic system stacks. Candidates: editorial serifs (Fraunces, GT Sectra, Tiempos), geometric display (Space Grotesk, PP Neue Montreal, Söhne Breit), mono accents (JetBrains Mono, IBM Plex Mono), quirky unicase and variable fonts where the direction supports it. Set a real type scale with intentional ratios; do not rely on default browser sizes.
@@ -45,7 +60,7 @@ One or two high-impact motion moments beat a dozen scattered micro-interactions.
 
 ## Spatial composition
 
-Break the grid deliberately: asymmetry, overlap, diagonal baselines, oversized type against tight columns, generous negative space — or controlled, dense information surfaces if the aesthetic demands it. Either direction beats an evenly padded three-column grid.
+Break the grid deliberately: asymmetry, overlap, diagonal baselines, oversized type against tight columns, generous negative space — or controlled, dense information surfaces if the aesthetic demands it. Either direction beats an evenly padded three-column grid. Deliberate is the operative word: asymmetry and overlap are compositional choices, not a license for misalignment, and the floor above still holds.
 
 ## Backgrounds
 
