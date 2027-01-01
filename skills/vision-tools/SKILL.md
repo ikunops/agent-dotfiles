@@ -1,7 +1,7 @@
 ---
 name: vision-tools
 description: >-
-  Local vision CLIs: glance (describe/ask/OCR an image), ground (locate a
+  Vision CLIs (first three use a configured API): glance (describe/ask/OCR an image), ground (locate a
   target, pixel box), detect (element inventory), trace (image to SVG
   geometry), crop (cut a pixel box to a file), and scripts/html_shot.py (HTML
   file to image). Use for any task involving an image — questions, text,
@@ -13,9 +13,12 @@ description: >-
 
 # vision-tools
 
-Five local CLIs that give a text-only agent eyes. They read one shared
-vision config (`VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` /
-`LANG`) — no extra credentials.
+Check data permissions first. `crop`, `trace`, and `scripts/pixel_diff.py` run locally.
+`glance`, `ground`, `detect`, and workflows invoking them send image data and prompts
+to the configured vision endpoint (`VISION_BASE_URL`, `VISION_MODEL`, `VISION_API_KEY`).
+Confirm the destination, upload permission and cost before using them. For offline
+tasks, skip API steps and report what could not be verified. The flags in
+[vision-eyes](../vision-eyes/SKILL.md) apply only to its own script.
 
 Pick the tool by the question you are answering:
 

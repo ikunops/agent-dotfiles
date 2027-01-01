@@ -84,11 +84,15 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 
 ### B. 前端与设计
 
+按交付目标只选一个主流程。用户点名的方法优先，明确要三稿才默认走花叔流程。已有系统内续做页面复用原有规范，单纯审查或验收不启动新设计访谈。
+
 | 触发关键词（中 / 英） | skill | 适用边界（一句话） |
 |---|---|---|
-| 任何设计任务开工 / HTML·PPT·原型·UI kit·品牌系统 · any design task | `opendesign` | **通用设计入口**：三档约束模型（画布硬规则 → 视觉令牌 → 产品结构法则）+ 产品界面数字预设 + anti-slop；先扫项目内 `opendesign/design-systems/` 与全局 `design-systems/` 再动手 |
+| 明确要求三个视觉方向 / 花叔设计 · three design directions | `huashu-design` | 三份初稿供选择，选定后再制作成品 |
+| 从既有品牌提取设计系统 / UI kit · extract design system | `create-design-system` | 提取可复用的规范和资产 |
+| 延续现有设计系统 / 通用设计编排 · extend an existing design system | `opendesign` | **通用设计入口**：三档约束模型（画布硬规则 → 视觉令牌 → 产品结构法则）+ 产品界面数字预设 + anti-slop；先扫项目内 `opendesign/design-systems/` 与全局 `design-systems/` 再动手 |
 | 后台 / 管理台 / 监控面板 / 运维平台 / Dashboard · admin console / dashboard | `admin-console-design` | 后台类的正向令牌标准（字阶 5 档 / 间距 24-20-16-12 / 固定骨架+弹性主区 / 描边反转）+ 4 套主题令牌 + 语义色对比度规则；通用表述见 `opendesign` |
-| 前端布局 / 新页面 / 视觉方向 / 审美太平庸 · frontend design / aesthetics | `frontend-design` | 无既有品牌系统时给 committed 的视觉方向；已有品牌要沉淀成规范 → 加 `create-design-system`（reusable design system / UI kit） |
+| 前端布局 / 新页面 / 视觉方向 / 审美太平庸 · frontend design / aesthetics | `frontend-design` | 无既有品牌系统时确定新页面的视觉方向 |
 | 线框 / 多方案粗稿 / 先画几个方向 · wireframe / low-fi | `wireframe` | 探索阶段出 3–5 个结构不同方案；定了方向要能点 → `interactive-prototype`（可交互原型 / clickable prototype） |
 | 设计产物要开关/换色/改文案不重画 · toggle / variant / tweaks | `make-tweakable` | 给已成稿的设计产物加 Tweaks 面板；不是用来生成初稿 |
 | shadcn 组件 / 组件注册表 · shadcn / component registry | `shadcn` | shadcn/ui 项目的加件/修件/排版；非 shadcn 项目不用 |
@@ -98,7 +102,7 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | 输入框点击出现两个框 / 聚焦双框 / focus ring 叠加 / 默认边框被 reset 吃掉 · double focus ring | `frontend-ui-consistency` + `frontend-review-squad` | 单一聚焦框规则（`:focus` + `:focus-visible` 叠框、Tailwind reset 未入 `@layer base`）；审查必做真点击 + Tab 与 computedStyle 断言 |
 | 前端整体审查 / 多维度组合检查 / 上线前把关 · frontend review squad | `frontend-review-squad` | 十 skill 编队组合审查（测绘+前提核查+布局/刻度/手感/UX/反AI味+一致性基线），九步流程产出带证据的分级清单；单点问题走对应专项 skill |
 | 生产级设计审美 / 配色承诺 / 字号阶梯 / 间距节奏 · design taste | `design-taste-frontend` | 把平庸默认值推向生产级审美的具体标准；视觉方向选择归 `frontend-design` |
-| 交互设计模式 / 微交互 / 状态反馈 · interaction design | `interaction-design` | 交互模式库（32KB）；复杂动画编排归 H 组 gsap 家族 |
+| 交互设计模式 / 微交互 / 状态反馈 · interaction design | `interaction-design` | 交互模式库；复杂动画编排归 H 组 gsap 家族 |
 | 架构图 / 时序图 / 数据流图 / 生命周期图 · architecture diagram | `archify` | 交互式 HTML 图（含验收与导出）；幻灯片走 `make-a-deck`（deck / slides / PPT） |
 | z-index / 层叠上下文 / 溢出裁剪 / portal 被裁 · stacking / bleed / clipped | `layout-guardrails`（下沉：function-specific/frontend/） | CSS 层叠与溢出专项；广义像素打磨 → `make-interfaces-feel-better`（同下沉路径） |
 
@@ -113,17 +117,20 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 
 | 触发关键词（中 / 英） | skill | 适用边界（一句话） |
 |---|---|---|
-| K8s / kubectl / 集群 / Pod / Deployment / Docker / Istio / 服务网络 / 集群搭建 · kubernetes / cluster | `k8s-knowledge`（顶层与 function-specific/devops/ 各一份） | 36 专题运维知识库检索（含 CI/CD、网络、存储、监控、安全）；问 K8s 先查它，不现场凭记忆答 |
-| CI/CD 基础设施 / 流水线搭建 / 发布策略 · CI pipeline / release strategy | 按 CI 所在平台取：K8s 语境 → `k8s-knowledge` CI/CD 专题；Cloudflare 部署 → 下沉层 cloudflare 系列（见 G） | "流水线"两义：基础设施搭建归这里；指多 skill 端到端交付流程才归 `delivery-pipeline`（A 组） |
+| K8s / kubectl / 集群 / Pod / Deployment / Docker / Istio / 服务网络 / 集群搭建 · kubernetes / cluster | `k8s-knowledge`（仅在 function-specific/devops/k8s-knowledge/） | 36 专题运维知识库检索（含 CI/CD、网络、存储、监控、安全）；问 K8s 先查它，不现场凭记忆答 |
+| CI/CD 基础设施 / 流水线搭建 / 发布策略 · CI pipeline / release strategy | 按 CI 所在平台取：K8s 语境 → `k8s-knowledge` CI/CD 专题；Cloudflare 部署 → 下沉层 cloudflare 系列（见本组下一行） | "流水线"两义：基础设施搭建归这里；指多 skill 端到端交付流程才归 `delivery-pipeline`（A 组） |
 | Cloudflare Workers/Pages/KV/R2/D1 · wrangler / workers | `cloudflare` `wrangler` `workers-best-practices` `durable-objects`（下沉：function-specific/cloud/） | Cloudflare 边缘开发部署全家桶；Zero Trust → `cloudflare-one`；邮件 → `cloudflare-email-service`；Agents SDK → `agents-sdk` |
 
 ### E. 浏览器 / 视觉 / 数据
 
+**所有浏览器路径均遵守全局 AGENTS.md**，只允许只读和无写入副作用的点击。填表、提交、登录和写入操作交给用户手动完成。禁止关闭、重启或换工具绕过限制，插件和抓取工具同样适用。
+
 | 触发关键词（中 / 英） | skill | 适用边界（一句话） |
 |---|---|---|
-| 浏览器自动化 / 操作网页 / 填表 / 点按钮 / 截图 / E2E 测试 · browser automation / e2e / fill form | `agent-browser` | CLI 语义化操作，**默认首选**；要 CDP 协议级直控或 agent-browser 不可用 → `browser-use`（direct CDP control） |
+| 浏览器读页 / 展开详情 / 截图 / 只读验收 · browser inspection | `agent-browser` | 常规首选本地 CLI，缺失或启动失败再用 `browser-use` 本机 CDP。两者均不可用且 ZCode 插件运行时可用时，由主代理用 `control-browser`。明确指定 CDP 或插件时直达，指定项不可用则报告未验证 |
+| 无头诊断 / 本机渲染验证 | `browser-automation` / `web-browser-verify` | 前者查控制台与网络，后者用已有 Chromium 验证渲染。运行时缺失时报告未验证 |
 | 网页抓取 / 爬数据 / scraping / crawl | `firecrawl` | 批量抓取与结构化提取（全局 `firecrawl` CLI，认证见其 `rules/install.md`）；单页交互操作走 E 组浏览器 skill |
-| 看图 / 读截图 / 这张图里是什么 · look at image / describe screenshot | `vision-eyes` | 文本模型借 GLM-4v 免费视觉 API 得眼睛；配套工具集 `vision-tools` |
+| 看图 / 读截图 / 这张图里是什么 · look at image / describe screenshot | `vision-eyes` | 先核对外发范围。离线像素处理用 `vision-tools` 的本地命令。在线识别需允许上传，首选 glm-4v-flash，跨服务和可能计费的回退分别授权 |
 
 ### F. 思维与元工具
 
@@ -135,20 +142,26 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | 造新 skill / 写 SKILL.md / 把重复流程固化成 skill · create a skill | `skill-creator`（官方版，本次入库） | 起草→试跑→迭代循环；OpenCode 生态的 skill 评测/基准/打包 → `opencode-skill-creator` |
 | 有没有 skill 能做 X / find a skill for X | `find-skills`（本文件） | 路由表落空后走下方外部生态查找 |
 
-### G. ZCode 官方插件镜像（16 个，随官方插件更新；命中这些域直接本地调用，不装不查）
+### G. ZCode 官方插件镜像（14 个）
 
-文档工艺 `docx/pdf/pptx/xlsx` · 设备自动化 `android-dev/ios-dev/computer-use/control-browser/web-gui-tester` · ZCode 自诊断 `zcode-configuration-guide` + `diagnosing-skills/-commands/-hooks/-mcp/-plugins` · 造 skill `skill-creator`（见 F 组）。与插件本体同名时插件优先。
+见[活跃索引](../indexes/active.md)第⑦组和第⑥组的造技能入口。与插件同名时，在已选定的路径内优先用可用插件，浏览器始终遵守 E 组顺序和限制。
 
-### H. 前端工艺库层（下沉：function-specific/frontend/，2026-09-12 收编 14 个）
+- 文档工艺 `docx`、`pdf`、`pptx`、`xlsx`。
+- 设备自动化 `computer-use`、`control-browser`、`web-gui-tester`。
+- ZCode 自诊断先查 `zcode-configuration-guide` 的[症状分流表](../zcode-configuration-guide/SKILL.md#when-something-is-wrong--route-to-a-diagnostic-skill)，再按症状只选 `diagnosing-skills`、`diagnosing-commands`、`diagnosing-hooks`、`diagnosing-mcp`、`diagnosing-plugins` 中的一项。
+- 造技能 `skill-creator`（见 F 组）。
+
+### H. 前端工艺库层（function-specific/frontend/，精选入口）
 
 | 触发关键词（中 / 英） | skill | 适用边界（一句话） |
 |---|---|---|
 | GSAP 动画 / ScrollTrigger / 时间线编排 / 滚动驱动 · gsap | `gsap-core` `gsap-frameworks` `gsap-performance` `gsap-timeline` `gsap-scrolltrigger` `gsap-plugins` `gsap-utils` | 按需取 1–2 个（先 core 再按场景），不整族加载；微交互 <300ms 归 `interaction-design` 不上 GSAP |
-| UI/UX 设计规范 / 设计系统参考 · ui ux patterns | `ui-ux-pro-max` | 3.4MB 知识库，设计语言主权威 |
-| 设计标杆 / 惯例库 / 看大厂案例 · hallmark | `hallmark` | 107 文件惯例库，找参照先这里 |
-| Anthropic 设计规范 / Claude 界面参考 · claude design | `claude-design` | 官方审美基准 |
-| 铅笔原型 / 手绘风 · pencil sketch | `pencilplaybook` | 手绘风格设计手册（6.7MB） |
-| 电影感 UI / 氛围素材 · cinematic | `cinematic-ui` | 素材库（6.5MB），主规范仍查 ui-ux-pro-max |
+| UI/UX 设计规范 / 设计系统参考 · ui ux patterns | `ui-ux-pro-max` | 设计知识库，设计语言主权威 |
+| 设计标杆 / 惯例库 / 看大厂案例 · hallmark | `hallmark` | 设计惯例库，找参照先这里 |
+| 指定 Claude Design / Core Asset Protocol / Design Direction Advisor | `claude-design` | 按指定方法制作 HTML 设计稿 |
+| 指定 Impeccable 工作流、子命令或 Operate 评审 | `impeccable` | 直达指定步骤，组合审查时只做相应裁决 |
+| 铅笔原型 / 手绘风 · pencil sketch | `pencilplaybook` | 手绘风格设计手册 |
+| 电影感 UI / 氛围素材 · cinematic | `cinematic-ui` | 电影感素材库，主规范仍查 ui-ux-pro-max |
 
 ### I. WorkBuddy 收编工具箱（2026-09-18，源 = ~/.workbuddy/skills 独有）
 
@@ -163,7 +176,7 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | 浏览器登录态 / 哪个 profile 登着 · browser profile session | `browser-profile-diag` | 只读定位 Chrome/Edge 活会话，不启动浏览器 |
 | HTML dashboard 回归 / 单文件页面测试 · dashboard regression | `html-dashboard-regression` | 单文件 SPA/管理面板专项；多页验收归 ui-acceptance |
 | 生成 PDF / 好看的 PDF / 填 PDF 表单 · pdf design | `minimax-pdf` | 设计感 PDF（生成/填表/重排版）；纯读写归官方 pdf |
-| 优化 skill / 给 SKILL.md 评分 · skill optimizer | `darwin-skill` | 8 维自动评审；造 skill 归 skill-creator |
+| 优化 skill / 给 SKILL.md 评分 · skill optimizer | `darwin-skill` | 9 维自动评审；造 skill 归 skill-creator |
 | K8s 避坑 / probe 配置 / RBAC · k8s pitfalls | `k8s-pitfalls` | 常见坑速查；36 专题知识库归 k8s-knowledge，互补 |
 
 未收编（skillhub 同源重复，WorkBuddy 侧备份保留）：agent-browser-core、agent-team-orchestration__skillhub。存疑未动：frontend-dev、university-applications（名实不符，待用户处置）。
@@ -172,21 +185,20 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 
 ## 本地检索（路由表没覆盖时的兜底）
 
-**库层 209 个中 181 个已退出常驻索引**（`agents/openai.yaml` 的 `policy.allow_implicit_invocation: false`；另有 28 个高频技能经 `scripts/optin-skills.py` 放开隐式调用），路由表 + 下面的检索是找到它们的通道。先读 `skills/INDEX.md` 根索引，再进入 `skills/indexes/library.md` 的分类清单；命中后直接读叶子的 `SKILL.md`。
+**库层 209 个**，其中 181 个关闭隐式调用、28 个允许。以各自 `agents/openai.yaml` 为准，实际可见性取决于客户端。先读[根索引](../INDEX.md)，再进入[分类清单](../indexes/library.md)，命中后读叶子的 SKILL.md。
 
 ```bash
 # dotfiles 仓库根：按本机实际情况取，别硬编码用户名
 DOTFILES="${DOTFILES:-$HOME/opencode-dotfiles}"     # 或 Windows: C:\Users\<你>\opencode-dotfiles
 
 ls "$DOTFILES/skills/"                              # 顶层 = 活跃层（进索引）
-ls "$DOTFILES/skills/function-specific/"            # 库层三分类（不进索引，按需取）
+ls "$DOTFILES/skills/function-specific/"            # 库层的功能分类（另有框架和平台分类）
 
 # 关键词扫描（含库层）
 rg -il "关键词" "$DOTFILES/skills/" --glob "SKILL.md"
 ```
 
-取回：`git mv function-specific/<类>/<名> <名>` 移回顶层即重新激活；
-**单次使用不必移动** —— 直接读它的 `SKILL.md` 即可，或 `$技能名` 显式调用。
+单次使用直接读正文或按声明名称显式调用。长期调整层级时按根索引同步登记、核对策略并跑严格审计。
 
 ## 外部生态查找（本地无匹配才走）
 

@@ -24,7 +24,7 @@
 ## Demo
 
 <p align="center">
-  <video src="https://github.com/user-attachments/assets/43343d78-9697-4d29-9387-2da72694f2fc" autoplay loop muted playsinline width="100%"></video>
+  <a href="https://github.com/user-attachments/assets/43343d78-9697-4d29-9387-2da72694f2fc">Watch the demo</a>
 </p>
 
 <p align="center">
@@ -170,7 +170,7 @@ cinematic-ui/
 ├── .windsurf/rules/                ← Windsurf rules (auto-loaded)
 ├── .github/copilot-instructions.md ← GitHub Copilot (auto-loaded)
 ├── agents/openai.yaml              ← OpenAI skill metadata
-├── docs/                           ← banner, demo assets
+├── docs/                           ← banner (full checkout video in optional-demos/cinematic-ui/demo.mp4)
 └── references/
     ├── library-index.md
     ├── premium-calibration.md

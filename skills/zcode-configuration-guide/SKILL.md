@@ -92,8 +92,8 @@ Within a level, `.zcode` is scanned before `.agents`. A deeper working-directory
 
 When a configuration is read but has no effect, or reports an error, load the matching skill. Each provides a symptom → cause → check → fix workflow, covering both what to click in the client and which file and field an agent should edit:
 
-- MCP server not connecting, tools missing, untrusted, or timing out → **`diagnosing-mcp`**
-- A skill is not discovered, not triggering, shadowed, or disabled → **`diagnosing-skills`**
-- A `/command` is missing, overridden, has a frontmatter error, or arguments do not substitute → **`diagnosing-commands`**
-- A hook does not trigger, its matcher does not match, its script is not executable, or it blocks unexpectedly → **`diagnosing-hooks`**
-- A plugin is not listed, fails to install, has missing components, or is not enabled → **`diagnosing-plugins`**
+- MCP server not connecting, tools missing, untrusted, or timing out → **[`diagnosing-mcp`](../diagnosing-mcp/SKILL.md)**
+- A skill is not discovered, not triggering, shadowed, or disabled → **[`diagnosing-skills`](../diagnosing-skills/SKILL.md)**
+- A `/command` is missing, overridden, has a frontmatter error, or arguments do not substitute → **[`diagnosing-commands`](../diagnosing-commands/SKILL.md)**
+- A hook does not trigger, its matcher does not match, its script is not executable, or it blocks unexpectedly → **[`diagnosing-hooks`](../diagnosing-hooks/SKILL.md)**
+- A plugin is not listed, fails to install, has missing components, or is not enabled → **[`diagnosing-plugins`](../diagnosing-plugins/SKILL.md)**

@@ -68,3 +68,6 @@ skills/opencode-skill-creator/.opencode-skill-creator-version
 skills/soft3d-scene/_*/
 skills/soft3d-scene/examples/_*.html
 skills/soft3d-scene/examples/cells-sample.json
+
+# 本地生成的成果卡截图
+/skills/darwin-skill/generated/

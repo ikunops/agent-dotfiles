@@ -1,13 +1,13 @@
 ---
 name: control-browser
-description: "Main-agent-only Browser Use. The main agent must perform browser work itself and must not delegate it to a subagent; subagents must not load this skill or use Browser Use. Use to open, navigate, inspect, test, click, type, fill, screenshot, or verify web pages and local HTTP targets (localhost, 127.0.0.1, ::1) inside ZCode, including browser/web-UI automation, rendered-page scraping, frontend checks, and visible page-state reading."
+description: Main-agent-only ZCode browser plugin for read-only inspection, screenshots and safe clicks. Use on explicit selection or after the CLI and local CDP are unavailable. Subagents must not load or use this skill.
 ---
 
 # Browser automation (agent.browsers)
 
-Use this skill for browser / web-UI tasks: opening and navigating pages, inspecting or reading rendered content, testing local apps, clicking, typing, filling, taking screenshots, and verifying visible page state.
+For general browser work try [agent-browser](../agent-browser/SKILL.md), then [browser-use](../browser-use/SKILL.md) for local CDP. Use this plugin only when requested or when both paths fail and a ZCode runtime is available. Read this guide before invoking the plugin. Keep explicit backend choices. If setup fails, report what remains unverified.
 
-If this skill is available in the session, treat it as required reading before browser work. Follow it before saying the browser is unavailable and before falling back to `bash` (curl/open), `webfetch`, or any other tool for a browser task.
+Only read pages and click controls with no write effects. Leave login, form entry, submission and consent to the user. Never close or restart the browser. The same limits apply to plugin APIs, page scripts and any fallback.
 
 ## How it works
 
@@ -108,7 +108,7 @@ Do not slice, truncate, or summarize it. Only if the tool output itself reports 
 
    After every successful `tab.goto(url)`, explicitly call `await tab.playwright.waitForLoadState({ state: "domcontentloaded" })` before the first title, URL, or DOM observation. This explicit confirmation is required in the model-visible trajectory even when the backend navigation has already settled. Do not replace it with `networkidle` or a fixed sleep. Do not navigate to the same URL again; use `tab.reload()` only when a refresh is truly needed. A direct URL must come from the user, visible page facts, or an authoritative lookup — never guess path variants or resource IDs. Routine URL/load-state waits remain capped at 3000ms.
 5. **`await tab.playwright.domSnapshot()` is your primary way to read and understand the page.** It returns the compact AI/ARIA tree, including computed roles, accessible names, states, open shadow DOM, and iframe bodies when available. Reuse the latest relevant snapshot until it becomes stale. If that snapshot already contains the target, act from its facts directly; do not write `evaluate()` code to rediscover related elements, enumerate inputs, dump HTML, or probe guessed selectors.
-6. Build a stable Playwright locator only from snapshot facts. Never guess a label, accessible name, placeholder, selector, or URL pattern, and never use a guessed locator as an exploratory probe. Confirm `count()` when uniqueness is not obvious; if it is 0, re-snapshot immediately instead of action-waiting, and if it is greater than 1, tighten scope instead of using a positional shortcut. Then act through `getByRole/getByText/getByLabel/getByPlaceholder/getByTestId/locator` and terminal methods such as `click/fill/press/selectOption/check`.
+6. Build a stable Playwright locator only from snapshot facts. Never guess a label, accessible name, placeholder, selector, or URL pattern, and never use a guessed locator as an exploratory probe. Confirm `count()` when uniqueness is not obvious; if it is 0, re-snapshot immediately instead of action-waiting, and if it is greater than 1, tighten scope instead of using a positional shortcut. Then act through `getByRole/getByText/getByLabel/getByPlaceholder/getByTestId/locator` and use `click` only for a verified read-only action.
    A snapshot-proven heading or visible text does not need a `link` or `button` role to be clicked. Do not replace a snapshot-proven `heading` with a guessed `link` role. When the user's request authorizes navigation and that actual heading/text target is unique, click it directly; the DOM event may bubble to a JavaScript card handler.
    The `name` option of `getByRole(...)` accepts a plain string or `RegExp`, including regex values created in the Node REPL VM.
 7. After an action, collect the **cheapest observation that answers your next question** — use a targeted locator state check when possible and a fresh `domSnapshot()` when new locator ground truth is needed. Use at most one state-changing action per observation cycle. An unchanged source-tab URL does not prove the click failed. Judge an action by whether its expected effect appeared, not by whether `browser.tabs.list()` is non-empty. An existing source tab or unrelated controlled tab is not an action effect. The expected effect may be a source-page state change or a tab whose verified URL/title matches the intended result.
@@ -123,10 +123,7 @@ Do not slice, truncate, or summarize it. Only if the tool output itself reports 
    ```
 
    Return `{ controlledTabs, userTabs }` as that cell's final result so the model makes one decision from both lists. Do not return the controlled list first or decide whether to query user tabs from its contents. Match both lists by verified id/url/title, then in the next cell activate the matching controlled tab or claim a matching user tab. Only after the source page and the combined tab observation all fail to show the expected effect may you take a fresh snapshot and choose a new locator. **Do not request a DOM snapshot and a screenshot both by default.**
-8. Browser tabs persist for the lifetime of the current ZCode process unless you explicitly call `tab.close()` or
-   the user closes them. Use `browser.tabs.finalize({ keep })` only to mark listed pages as `deliverable` or
-   `handoff`; omitting a tab from `keep` does not close it. Do not close research/source tabs merely because the
-   turn is ending.
+8. Keep tabs open for the user. Report the verified page and observed result.
 
 ## Observation: prefer snapshot, screenshot only when needed
 
@@ -147,20 +144,15 @@ string id, recover the same verified tab before every status/cancel batch, and p
 
 ## Escape hatches (when the Playwright snapshot can't see the target)
 
-- `tab.cua.*` — coordinate path (visual): `click({x,y})`, `double_click`, `move` (hover), anchored
-  `scroll({x,y,scrollX,scrollY})`, full-path `drag({path})`, `keypress({keys})`, and `type`. Pair with
-  `nodeRepl.emitImage(await tab.screenshot())` to aim. Use for canvas / custom-drawn / non-DOM widgets the snapshot misses.
-- `tab.dom_cua.*` — node path (`node_id` comes from `get_visible_dom()`): `click({node_id})`, `double_click({node_id})`, `scroll({node_id?,x,y})`, `keypress({keys})`, and `type({text})` after focusing the target.
+- If the snapshot misses a visual control, use a screenshot or `get_visible_dom()` to identify it. Only use `tab.cua.click({x,y})` or `tab.dom_cua.click({node_id})` for a verified read-only action.
 - `tab.playwright.waitForTimeout(timeoutMs)` — Codex-compatible fixed wait for the rare case where no concrete
   page state can be observed yet. `timeoutMs` must be a non-negative integer. Do not call
   `tab.waitForTimeout(...)`; that root-level API does not exist in Codex or ZCode. Prefer a targeted wait or fresh `domSnapshot()`
   over routine sleeps.
 - `tab.playwright.getByRole/getByText/getByLabel/getByPlaceholder/getByTestId/locator` — Codex-compatible
   lazy locator builders. Prefer these when a targeted state wait or a strict DOM action is clearer than a
-  snapshot ref. Common terminal methods include `click`, `dblclick`, `fill`, `type`, `press`, `check`,
-  `uncheck`, `selectOption`, `waitFor`, `count`, `allTextContents`, `textContent`, `innerText`,
-  `getAttribute`, `isVisible`, `isEnabled`, `evaluate`, and `downloadMedia`.
-- `tab.playwright.evaluate(...)` and locator `evaluate(...)` execute JavaScript in the page context and may change page state. Use them for page-side logic that cannot be expressed through the high-level locator API; use the normal action methods when they communicate the intended interaction more clearly.
+  snapshot ref. Use reads like `count`, `textContent`, `isVisible` or `isEnabled`, and only safe `click` actions.
+- Restrict `evaluate(...)` to read-only inspection.
 - Page waits are `tab.playwright.waitForURL(...)`, `waitForLoadState(...)`, and `expectNavigation(...)`.
   Download events are supported. IAB file chooser/upload is explicitly unsupported, matching Codex IAB.
 - `goto()` accepts `http:`, `https:`, and exact `about:blank`. `file:`, other `about:*`, `data:`, and

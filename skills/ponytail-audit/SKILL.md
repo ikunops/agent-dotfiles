@@ -11,13 +11,7 @@ findings biggest cut first.
 
 ## Tags
 
-Same as ponytail-review:
-
-- `delete:` dead code, unused flexibility, speculative feature. Replacement: nothing.
-- `stdlib:` hand-rolled thing the standard library ships. Name the function.
-- `native:` dependency or code doing what the platform already does. Name the feature.
-- `yagni:` abstraction with one implementation, config nobody sets, layer with one caller.
-- `shrink:` same logic, fewer lines. Show the shorter form.
+Use the [five review tags](../ponytail-review/SKILL.md#tags). Apply them to the full tree and keep the ranked output below.
 
 ## Hunt
 

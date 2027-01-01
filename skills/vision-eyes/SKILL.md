@@ -1,53 +1,39 @@
 ---
 name: vision-eyes
-description: Give a text-only model (like DeepSeek) eyes via Zhipu GLM-4v-flash free vision API (glm-4.6v / mimo-v2.5 / kimi-k3 fallback). Use when the user asks to look at/read/describe an image, screenshot, or UI, or when a vision-capable API is needed to describe images as text. 中文触发：看图、看图片、识别图片、描述截图、UI 截图分析、读图。
+description: Describe images, screenshots and UI for text-only models via Zhipu GLM after upload approval. 看图、读图、识别截图、分析 UI。离线或禁止外发时只做本地处理。
 ---
 
 # Vision Eyes
 
-把图片转成文字描述，让纯文本模型（如 DeepSeek）拥有"眼睛"。
+## 先判断能否外发
 
-## 配置
+- 离线、含未脱敏敏感信息或未获外发授权时，停止在线识别。可用 [vision-tools](../vision-tools/SKILL.md) 的 `crop`、`trace`、像素差在本地处理。它的 `glance`、`ground`、`detect` 会访问所配置的 API。
+- 确认允许发送哪些图片和问题、收件服务及费用范围，再传对应开关。脚本默认拒绝上传。使用 Base64 编码并不会隐藏图中信息。每次请求都会发送所选的**全部图片和提示词**。
+- 这些开关只控制 `scripts/glm_vision.py`。独立的 OpenCode 图片改写插件可在技能运行前联网，离线任务应事先设置 `VISION_REWRITE=off`。
 
-- **主模型**: 智谱 GLM-4v-flash（免费，key 在本 skill 的 `.env`，可用环境变量 `GLM_VISION_API_KEY` 覆盖）
-- **端点**: `https://open.bigmodel.cn/api/paas/v4/chat/completions`
-- **备用**: mimo-v2.5-free（zen 免费视觉）/ kimi-k3（Go 付费兜底，key 自动读取 `~/.local/share/opencode/auth.json` 的 opencode-go key）
+## 联网模型顺序
 
-## 识别链路（自动回退）
+所有请求都需要 `--allow-upload`。按表从上到下跳过未授权或缺配置的模型，成功即停。只允许上传时仅尝试第一项。模型名及服务定价可能变化，使用前核对账户费率，无法确认免费且不允许发生费用时不要联网。
 
-按优先级依次尝试，前一个失败自动用下一个：
+| 顺序 | 模型 | 服务 | 额外许可 |
+|---|---|---|---|
+| 1 | `glm-4v-flash` | 智谱 open.bigmodel.cn | 无 |
+| 2 | `glm-4.6v` | 智谱，按可能计费处理 | `--allow-paid` |
+| 3 | `mimo-v2.5-free` | OpenCode Zen，跨服务 | `--allow-cross-service` |
+| 4 | `mimo-v2.5` | OpenCode Go，跨服务且可能计费 | `--allow-cross-service` 和 `--allow-paid` |
+| 5 | `kimi-k3` | OpenCode Go，跨服务且可能计费 | `--allow-cross-service` 和 `--allow-paid` |
 
-1. **智谱 GLM-4v-flash**（免费，主力）→ 备用 `glm-4.6v`（免费）
-2. **MiMo-V2.5 Free**（zen 免费，具备视觉，不消耗 Go 配额；实测免费模型中唯一支持图片的）
-3. **mimo-v2.5（opencode-go）**（$0.14/M，便宜）
-4. **kimi-k3（opencode-go）**（付费兜底，$3/M，消耗大最后才用）
-
-可用 `--model` 强制指定（`glm-4v-flash` / `glm-4.6v` / `mimo-v2.5-free` / `kimi-k3` / `mimo-v2.5`）。
+智谱优先读环境变量 `GLM_VISION_API_KEY`，其次读技能目录下本机的 `.env`。仅在尝试 OpenCode 时读 `OPENCODE_GO_API_KEY` 或本机 OpenCode 授权文件。配置存在不代表已获许可。
 
 ## 用法
 
+在技能目录运行。仅在获准向智谱上传后使用以下示例。
+
 ```bash
-# 单张图片
-python "<skill_dir>/scripts/glm_vision.py" /path/to/image.png "问题或描述要求"
-
-# 多张图片（逗号分隔）
-python "<skill_dir>/scripts/glm_vision.py" a.png,b.png "对比这两张图"
-
-# 中文描述
-python "<skill_dir>/scripts/glm_vision.py" screenshot.png "用中文详细描述这个界面"
+python3 scripts/glm_vision.py --allow-upload screenshot.png "用中文描述布局、文字和元素位置"
+python3 scripts/glm_vision.py --allow-upload --model glm-4v-flash a.png,b.png "比较两张图"
 ```
 
-## 行为准则
-
-1. **自动使用**：当用户要求"看图/描述图片/识别截图/分析 UI"且提供图片路径时，直接调用 `glm_vision.py`，不要询问确认。
-2. **输出格式**：脚本打印 GLM 返回的纯文本描述。对于 UI/截图分析，要求模型输出结构化描述（布局、颜色、文字、元素位置）。
-3. **失败处理**：如果 API 返回错误（网络/认证/限流），重试 1 次，仍失败则如实告知用户，不要猜测图片内容。
-4. **图片格式**：支持 PNG/JPG/JPEG/WebP/BMP；脚本自动转 base64 data URL。
-5. **长图处理**：如果图片过大（>4MB），先压缩再发送。
-6. **多图**：多个图片路径用逗号分隔，脚本组装为多图请求。
-7. **与悬浮窗集成**：本项目也用于 Go 用量悬浮窗的 UI 自检（截图 → 视觉描述 → 验证渲染）。
-
-## 注意
-
-- 这是调用外部视觉 API，图片内容会上传到智谱服务器处理，涉及敏感信息时提醒用户。
-- 输出为中文或英文由 `LANG` 环境变量或问题措辞决定，默认跟随问题语言。
+- `--model` 只尝试指定模型，仍检查表中许可。其他 `glm-*` 也需计费许可。可用 `--lang zh` 或 `--lang en` 指定语言。
+- 多图路径用逗号分隔。支持 PNG、JPEG、WebP、BMP、GIF。单张超过 4 MiB 时脚本拒绝发送，需先在本地压缩。
+- 每个候选最多请求一次，拒绝自动重定向。成功时打印描述。失败时报告缺项或错误类型及未验证范围，不猜测内容，不扩大授权重试。

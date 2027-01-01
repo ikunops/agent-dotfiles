@@ -9,7 +9,7 @@ metadata:
 
 # Vercel React Best Practices
 
-Comprehensive performance optimization guide for React and Next.js applications, maintained by Vercel. Contains 70 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+Quick reference to Vercel Engineering’s React and Next.js performance guidance. Contains 70 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
 
 ## When to Apply
 
@@ -131,19 +131,9 @@ Reference these guidelines when:
 
 ## How to Use
 
-Read individual rule files for detailed explanations and code examples:
+Use the rule IDs above to prioritize a review. For worked examples, open the relevant section of the local React Performance guide:
 
-```
-rules/async-parallel.md
-rules/bundle-barrel-imports.md
-```
+- [1. Eliminating Waterfalls](../framework-specific/react/react-performance/SKILL.md#1-eliminating-waterfalls-critical) — start independent requests together with `Promise.all`. Keep dependent work in order.
+- [2. Bundle Size Optimization](../framework-specific/react/react-performance/SKILL.md#2-bundle-size-optimization-critical) — compare direct and barrel imports, then consider lazy loading heavy components.
 
-Each rule file contains:
-- Brief explanation of why it matters
-- Incorrect code example with explanation
-- Correct code example with explanation
-- Additional context and references
-
-## Full Compiled Document
-
-For the complete guide with all rules expanded: `AGENTS.md`
+Measure the affected requests or bundles before reporting an improvement.

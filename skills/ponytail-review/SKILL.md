@@ -14,7 +14,9 @@ to cut, what replaces it. The diff's best outcome is getting shorter.
 `L<line>: <tag> <what>. <replacement>.`, or `<file>:L<line>: ...` for
 multi-file diffs.
 
-Tags:
+## Tags
+
+Use the same five tags for diff review and repository audits.
 
 - `delete:` dead code, unused flexibility, speculative feature. Replacement: nothing.
 - `stdlib:` hand-rolled thing the standard library ships. Name the function.

@@ -13,6 +13,8 @@ description: K8S（Kubernetes）运维知识库，涵盖 Docker、Pod、控制�
 2. 用 `grep` 或 `read` 搜索 `docs/` 目录下的具体文件
 3. 根据文档内容回答用户问题，引用具体文件路径
 
+第 21 篇“快速初始化集群”和第 22 篇共用[同一份 Kubernetes 1.23 + containerd 历史教程](docs/22-kubeadm初始化1.23版-containerd.md)。其他版本先核对兼容性，勿照搬旧步骤。
+
 ## 目录结构
 
 ```

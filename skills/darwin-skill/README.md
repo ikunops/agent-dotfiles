@@ -7,9 +7,9 @@
 ![达尔文.skill](assets/banner.svg)
 
 <p align="center">
-  <img src="assets/hero.gif" alt="Darwin Skill Animation" />
+  <img src="assets/aso-hero.png" alt="Darwin Skill 预览" width="640" />
   <br/>
-  <sub>动画由 <a href="https://github.com/alchaincyf/huashu-design">huashu-design</a> skill 制作</sub>
+  <sub>完整仓库可选动画 <code>optional-demos/darwin-skill/hero.gif</code>，由 <a href="https://github.com/alchaincyf/huashu-design">huashu-design</a> skill 制作</sub>
 </p>
 
 <div align="center">

@@ -15,7 +15,7 @@ Nine scaffold archetypes. Seven preset design systems. Structured workflows for 
 
 ---
 
-<video src="https://github.com/stevembarclay/pencilplaybook/releases/download/v1.1.0/demo.mp4" controls width="100%"></video>
+[Watch the demo](https://github.com/stevembarclay/pencilplaybook/releases/download/v1.1.0/demo.mp4) · Offline copy in the full dotfiles checkout at `optional-demos/pencilplaybook/demo.mp4`.
 
 **Before** (raw Claude output) → **After** (with PencilPlaybook)
 

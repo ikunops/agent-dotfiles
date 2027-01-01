@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vision via Zhipu GLM-4.6v (primary) or MiMo-V2.5 Free (opencode zen fallback)."""
+"""Describe images with an explicitly authorized vision service."""
 import argparse
 import base64
 import json
@@ -10,8 +10,8 @@ import urllib.request
 import urllib.error
 
 ZHIPU_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
-ZHIPU_MODEL = "glm-4.6v"
-ZHIPU_FALLBACK = "glm-4v-flash"
+ZHIPU_MODEL = "glm-4v-flash"
+ZHIPU_FALLBACK = "glm-4.6v"
 ZHIPU_KEY = ""
 
 MIMO_FREE_URL = "https://opencode.ai/zen/v1/chat/completions"
@@ -30,6 +30,12 @@ MIME = {
 }
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    # Keep requests and credentials on the selected endpoint.
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def load_zhipu_key():
@@ -82,7 +88,7 @@ def call_zhipu(key, model, urls, prompt, max_tokens=4096):
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": MIMO_UA},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=180) as resp:
+    with urllib.request.build_opener(NoRedirect).open(req, timeout=180) as resp:
         data = json.loads(resp.read().decode())
     return data["choices"][0]["message"]["content"]
 
@@ -98,7 +104,7 @@ def call_mimo(key, model, urls, prompt, url):
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": MIMO_UA},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=180) as resp:
+    with urllib.request.build_opener(NoRedirect).open(req, timeout=180) as resp:
         data = json.loads(resp.read().decode())
     msg = data["choices"][0]["message"]
     text = msg.get("content") or ""
@@ -110,13 +116,36 @@ def call_mimo(key, model, urls, prompt, url):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Vision: Zhipu GLM-4.6v -> MiMo-V2.5 Free")
+    ap = argparse.ArgumentParser(allow_abbrev=False, description="Vision: explicit upload, Zhipu GLM-4v-flash first")
     ap.add_argument("images", help="图片路径，多个用逗号分隔")
     ap.add_argument("prompt", nargs="?", default="描述这张图片的内容",
                     help="问题或描述要求")
-    ap.add_argument("--model", default=None, help="kimi-k3 / glm-4.6v / glm-4v-plus / mimo-v2.5-free")
-    ap.add_argument("--lang", default=None, help="zh 或 en，覆盖输出语言")
+    ap.add_argument("--model", help="仅调用指定模型，不回退（glm-* / mimo-v2.5-free / mimo-v2.5 / kimi-k3）")
+    ap.add_argument("--lang", choices=("zh", "en"), help="指定回答语言")
+    ap.add_argument("--allow-upload", action="store_true", help="允许上传图片和提示词")
+    ap.add_argument("--allow-cross-service", action="store_true", help="允许使用 OpenCode 服务")
+    ap.add_argument("--allow-paid", action="store_true", help="允许可能计费的非 Flash GLM 和 Go 模型")
     args = ap.parse_args()
+    if not args.allow_upload:
+        ap.error("未授权上传图片与提示词，需要 --allow-upload")
+
+    # Filter before reading any local credentials, including for --model.
+    models = [ZHIPU_MODEL, ZHIPU_FALLBACK, MIMO_FREE_MODEL, MIMO_GO_MODEL, KIMI_MODEL]
+    if args.model is not None:
+        if args.model not in models and not args.model.startswith("glm-"):
+            ap.error("不支持的视觉模型")
+        models = [args.model]
+    chain = []
+    for model in models:
+        if not model.startswith("glm-") and not args.allow_cross_service:
+            if args.model:
+                ap.error("OpenCode 模型需要 --allow-cross-service")
+            continue
+        if model not in (ZHIPU_MODEL, MIMO_FREE_MODEL) and not args.allow_paid:
+            if args.model:
+                ap.error("该模型需要 --allow-paid")
+            continue
+        chain.append(model)
 
     try:
         urls = [load_image(p.strip()) for p in args.images.split(",") if p.strip()]
@@ -124,53 +153,42 @@ def main():
         print(f"[vision] 读取图片失败: {e}", file=sys.stderr)
         sys.exit(1)
 
+    if not urls:
+        ap.error("至少需要一张图片")
+
     prompt = args.prompt
-    if args.lang == "zh" and not any(c in prompt for c in "中文描述详细"):
+    if args.lang == "zh":
         prompt = "请用中文回答。\n\n" + prompt
     elif args.lang == "en":
         prompt = "Please respond in English.\n\n" + prompt
 
-    zkey = load_zhipu_key()
-    mkey = load_mimo_key()
-
-    last_err = None
-    if args.model:
-        if args.model == "kimi-k3":
-            chain = [(args.model, "mimo", mkey, KIMI_GO_URL)]
-        elif args.model.startswith("glm"):
-            chain = [(args.model, "zhipu", zkey, ZHIPU_URL)]
-        elif args.model == "mimo-v2.5-free":
-            chain = [(args.model, "mimo", mkey, MIMO_FREE_URL)]
-        elif args.model == "mimo-v2.5":
-            chain = [(args.model, "mimo", mkey, MIMO_GO_URL)]
-        else:
-            chain = []
-    else:
-        # priority: GLM-4v-flash (free) -> GLM-4.6v (free) -> mimo-v2.5-free (zen 免费视觉)
-        #            -> mimo-v2.5 (Go, $0.14/M 便宜) -> kimi-k3 (Go, $3/M 消耗大最后才用)
-        chain = [(ZHIPU_MODEL, "zhipu", zkey, ZHIPU_URL), (ZHIPU_FALLBACK, "zhipu", zkey, ZHIPU_URL)]
-        if mkey:
-            chain.append((MIMO_FREE_MODEL, "mimo", mkey, MIMO_FREE_URL))
-            chain.append((MIMO_GO_MODEL, "mimo", mkey, MIMO_GO_URL))
-            chain.append((KIMI_MODEL, "mimo", mkey, KIMI_GO_URL))
-
-    for model, prov, key, url in chain:
+    endpoints = {MIMO_FREE_MODEL: MIMO_FREE_URL, MIMO_GO_MODEL: MIMO_GO_URL, KIMI_MODEL: KIMI_GO_URL}
+    keys = {}
+    for model in chain:
+        is_glm = model.startswith("glm-")
+        provider = "Zhipu" if is_glm else "OpenCode"
+        if provider not in keys:
+            keys[provider] = load_zhipu_key() if is_glm else load_mimo_key()
+        key = keys[provider]
+        if not key:
+            print(f"[vision] {provider} 缺少配置，跳过 {model}", file=sys.stderr)
+            continue
         try:
-            if prov == "mimo":
-                result = call_mimo(key, model, urls, prompt, url)
+            if is_glm:
+                result = call_zhipu(key, model, urls, prompt, 1024 if model == ZHIPU_MODEL else 4096)
             else:
-                # glm-4.6v 支持 4096；glm-4v-flash 上限 1024
-                mt = 1024 if model == "glm-4v-flash" else 4096
-                result = call_zhipu(key, model, urls, prompt, mt)
+                result = call_mimo(key, model, urls, prompt, endpoints[model])
+            if not result or not result.strip():
+                raise RuntimeError("empty response")
             print(result)
             return
         except urllib.error.HTTPError as e:
-            last_err = f"HTTP {e.code}: {e.read().decode()[:200]}"
+            error = f"HTTP {e.code}"
         except Exception as e:
-            last_err = str(e)
-        print(f"[vision] {model} ({prov}) 失败: {last_err}，尝试下一个…", file=sys.stderr)
+            error = type(e).__name__
+        print(f"[vision] {model} ({provider}) 失败: {error}", file=sys.stderr)
 
-    print(f"[vision] 所有模型失败: {last_err}", file=sys.stderr)
+    print("[vision] 获准的模型均不可用，已停止", file=sys.stderr)
     sys.exit(1)
 
 

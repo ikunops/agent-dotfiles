@@ -563,10 +563,9 @@ When the project ships React Compiler, demote `rerender-*` manual memoization ru
 
 ## Related
 
-- Skills: [react-patterns](../react-patterns/SKILL.md), [react-testing](../react-testing/SKILL.md), [frontend-patterns](../frontend-patterns/SKILL.md), [accessibility](../accessibility/SKILL.md), [nextjs-turbopack](../nextjs-turbopack/SKILL.md)
-- Rules: [rules/react/](../../rules/react/)
-- Agents: `react-reviewer` enforces these rules in code review; `react-build-resolver` handles related build failures
-- Commands: `/react-review`, `/react-build`, `/react-test`
+- Skills: [react-patterns](../react-patterns/SKILL.md), [react-testing](../react-testing/SKILL.md), [frontend-patterns](../../../function-specific/frontend/frontend-patterns/SKILL.md), [frontend-a11y](../../../function-specific/frontend/frontend-a11y/SKILL.md), [nextjs-turbopack](../../nextjs/nextjs-turbopack/SKILL.md)
+- [Vercel rule IDs by priority](../../../vercel-react-best-practices/SKILL.md#rule-categories-by-priority)
+- Optional upstream integrations (if installed): `react-reviewer`, `react-build-resolver`, `/react-review`, `/react-build`, `/react-test`.
 
 ## Attribution
 

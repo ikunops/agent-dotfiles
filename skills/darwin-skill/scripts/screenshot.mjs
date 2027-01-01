@@ -13,7 +13,8 @@
 
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
-import { existsSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
+import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 const require = createRequire(import.meta.url);
 
@@ -41,8 +42,9 @@ function loadPlaywright() {
 }
 const pw = loadPlaywright();
 
-const htmlPath = process.argv[2] || new URL('../templates/result-card.html', import.meta.url).pathname;
-const outputPath = process.argv[3] || new URL('../templates/result-card.png', import.meta.url).pathname;
+const htmlPath = process.argv[2] || fileURLToPath(new URL('../templates/result-card.html', import.meta.url));
+const outputPath = process.argv[3] || fileURLToPath(new URL('../generated/result-card.png', import.meta.url));
+if (!process.argv[3]) mkdirSync(path.dirname(outputPath), { recursive: true });
 
 async function screenshot() {
   const browser = await pw.chromium.launch();
@@ -55,7 +57,7 @@ async function screenshot() {
 
     const page = await context.newPage();
 
-    await page.goto(`file://${htmlPath.replace(/\\/g,'/')}`, { waitUntil: 'networkidle' });
+    await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'networkidle' });
 
     // 等待字体加载
     await page.evaluate(() => document.fonts.ready);

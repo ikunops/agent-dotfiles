@@ -1,20 +1,6 @@
 ---
 name: claude-design
-description: >-
-  Produce thoughtful, high-fidelity design artifacts in HTML — landing pages,
-  slide decks, interactive prototypes, animated videos, posters, wireframes,
-  and visual explorations. Use whenever the user asks to design, mock up,
-  prototype, visualize, storyboard, or explore UI options — including phrases
-  like "make a deck", "design a landing page", "prototype this flow",
-  "animate this concept", "build a pitch deck", "create a poster",
-  "visualize this idea", or "design something for a brand". Enforces fact
-  verification (WebSearch before assuming a product exists or its version),
-  the Core Asset Protocol for branded work (logo, product shots, and UI
-  screenshots are first-class, not just colors and fonts), a Design Direction
-  Advisor fallback that offers 3 differentiated directions from 10 design
-  philosophies when the brief is too vague, commits to a visual system up
-  front, presents multiple variations, and avoids AI-design tropes
-  (aggressive gradients, emoji bullets, generic templates).
+description: Use when the user names Claude Design or requests its Core Asset Protocol or Design Direction Advisor for a branded HTML artifact. Follow that workflow alone. 普通页面设计、三稿探索和现有界面验收走各自入口。
 ---
 
 # Claude Design

@@ -274,7 +274,7 @@ Part A 定位"症状在哪一层"、Part C 走完整根因闭环，但很多看�
 
 **E8. flex 高度链断裂 → 内容落到外层滚动容器（"底栏按钮看不见/内容被截"）**
 症状：区域底部按钮或内容被推出视口，滑块却在页面而不是区域里。
-规则：查完整祖先链的 flex 三要素：`flex:1 / min-height:0 / overflow` 每层齐不齐；容器 `overflow:hidden` + 固定段 `flex:none` + 可滚段 `flex:1; min-height:0`，底栏按钮放可滚段之后即常驻。→ 完整方法：`references/ui-layout-debug-method.md`
+规则：查完整祖先链的 flex 三要素：`flex:1 / min-height:0 / overflow` 每层齐不齐；容器 `overflow:hidden` + 固定段 `flex:none` + 可滚段 `flex:1; min-height:0`，底栏按钮放可滚段之后即常驻。→ [布局定位与案例](references-ui-layout-debug-method.md)
 
 **E10. 前后端对不上：占位端点 + 状态源脱节 + 触发路径缺失（三联征）**
 症状：UI 提示"请去 X 界面做 Y 操作"，但 X 界面没有对应按钮；或按钮点了没反应/状态永远不变；而路由表里明明"有"这个接口。
@@ -286,7 +286,7 @@ Part A 定位"症状在哪一层"、Part C 走完整根因闭环，但很多看�
 
 **E9. 按钮/控件缩小后四周留白不对称（压缩未连带行高/老样式残留）**
 症状：按钮变小了，周围空着一圈，离上下距离不一致。
-规则：几何量化（`getBoundingClientRect` 量 top gap vs bottom gap）→ 样式考古（同一选择器历史多段定义逐块比对属性，老块 `margin-bottom/padding` 残活是隐形根因）→ 统一按钮定高（`height+line-height` 等宽），容器 `padding` 双端等值单点控留白。→ 完整方法：`references/ui-layout-debug-method.md`
+规则：几何量化（`getBoundingClientRect` 量 top gap vs bottom gap）→ 样式考古（同一选择器历史多段定义逐块比对属性，老块 `margin-bottom/padding` 残活是隐形根因）→ 统一按钮定高（`height+line-height` 等宽），容器 `padding` 双端等值单点控留白。→ [布局定位与案例](references-ui-layout-debug-method.md)
 
 **E11. 重叠/溢出与尺寸核算：先量矩形数字，再猜原因（视觉验证"测量不目测"）**
 症状：表单输入框互相叠压 / 字段被盖 / 下拉压住后续控件；"看着是贴在一起"。
@@ -302,7 +302,7 @@ Part A 定位"症状在哪一层"、Part C 走完整根因闭环，但很多看�
 - **reset 特异性反杀**：`.home-page p { margin:0 }`（0,1,1）盖过 `.hero-lead { margin-top:44px }`（0,1,0），眉题 / 标题 / 正文行盒相碰。修法：零特异性 `:where(...)` reset，或提高组件规则 scope。
 - **容器背景 vs 浮层**：房间底图、卡片背景与内部内容属于容器 / 内容层级；绝对定位浮卡压住主视觉则是碰撞，移入普通流或说明"谁在谁上面、为什么"。大量内部叠层的插画可外置为单张 SVG `<img alt>` 消除 DOM 级重叠。
 收尾纪律：布局/表单改动验证 = 几何测量（脚本跑两两相交检查），不是看截图"觉得没问题"；同类表单弹窗全跑一遍同一检测。
-→ 与 E8/E9 同族；延伸方法：`skills/project-cartographer/references/ui-layout-debug-method.md`（几何量化/统一度量）
+→ 与 E8/E9 同族。几何量化、统一度量和图表探查以[测绘方法页](../project-cartographer/references/ui-layout-debug-method.md)为准。
 
 **E12. CSS 变量引用了不存在的名字（深色主题下发白 / 圆角变直角 / focus 无边框）**
 症状：某卡片在深色主题下仍是白底、某圆角失效、focus 没边框、hover 没背景 —— 且**只在特定主题或特定元素上出现**，同一份样式在别处却正常。
@@ -505,64 +505,9 @@ Part A 解决的是「点了没反应」这类**外在症状的快速判断**。
 `invalid object 100644 <sha> for '<path>'`（write-tree/commit 失败）· `fetch` 报 `old..new main -> origin/main`
 但 `rev-parse origin/main` 仍是旧值 · 提交显示成功、下一个命令却说"还没有提交"。
 
-**元凶常常是自动维护被中断**：`geometric-repack` / `pack-refs --prune` 失败会留下
-"对象缺失 + ref 被 prune 空 + packed-refs 陈旧"的半成品（典型报错 `error: failed to perform geometric repack`）。
-**第一步先止血**（仓库级，不动全局）：
-
-```bash
-git config maintenance.auto false && git config gc.auto 0 && git config maintenance.strategy none
-# 另外去任务计划程序查有没有 Git Maintenance 定时任务
-```
-
-**诊断三连（按序）**
-
-1. **仓库还认不认**：`git rev-parse --is-inside-work-tree` 失败 → 多半是 `.git/refs/` 没了（git 校验 git-dir 要求它存在）：
-   `mkdir -p .git/refs/heads .git/refs/tags .git/refs/remotes/origin`
-2. **对象缺多少**：`git fsck --no-progress | grep -c '^missing'` —— ⚠️ **它只检查 ref 可达的对象**。
-   要覆盖远端最新提交必须 `git rev-list --objects <远端tip> | awk '{print $1}'` 求交集。只看 fsck 会得出"0 缺失"的**假结论**。
-3. **ref 写没写进去**：`update-ref` 报成功但值不变 → 先查**父目录是否还在**（`.git/refs/remotes/origin/` 被删过就会出现静默失败）。
-
-**抢修动作**
-
-- 补对象：`git fetch --refetch --no-tags origin main`（强制全量重下，git ≥ 2.36）。
-- 补 ref：`git update-ref refs/heads/main <本地tip>`、`git update-ref refs/remotes/origin/main <远端tip>`（loose ref 覆盖陈旧的 packed-refs）。
-  ⚠️ **先 `mkdir -p .git/refs/remotes/<远端名>`**：该目录缺失时 `update-ref` 会**静默失败**（退出码 0、无任何报错、值不变）。
-  实证（2026-09-18）：`git update-ref refs/remotes/origin/main <sha>` 连试多次都是旧值，原因是 `refs/remotes/origin/` 被
-  "空目录清理"反复删掉了；`mkdir -p` 之后同一条命令立刻生效。同理，`fetch` 报 `old..new main -> origin/main`
-  却查不到新值，也是这个原因，不是网络问题。
-- 重建 index：`mv .git/index .git/index.corrupt-<日期>` 再 `git add -A`。⚠️ **空 index 下 `add -A` 会跳过"被 .gitignore 忽略但已被跟踪"的文件**
-  —— 必须先确认 `git status` 里没有意外的 `D`（删除），漏掉的要 `git add -f <文件>` 补回。
-- 物化工作区：`git -c core.longpaths=true reset --hard <tip>`，**循环重试直到「磁盘文件数 == 树内文件数」**——一次写不全很常见。
-- 校验三连（缺一不提交/不推）：`git write-tree` 能出树 · `git fsck` 可达 missing 为 0 ·
-  `git diff --name-status <远端tip> HEAD | grep -c '^D'` **必须为 0**。
-- 推送：`git push origin <sha>:refs/heads/main`（**用 sha 不用 ref**，绕开本地 ref 不可靠的问题）。
-
-**四条坑（都真踩过）**
-
-1. **判断"谁更新"不能信本地 ref**：本地 `origin/main` 可能卡在陈旧的 `packed-refs`；只信 `git ls-remote` / `git push --dry-run`。
-2. **`reset --hard` 的输出绝不能 `tail`**：错误行夹在 `Updating files:` 进度里，截断后就看不见"只写出 444/2000 个文件"
-   —— 后续 `add -A` 会把漏写的文件全部记成**删除**。
-3. **破坏性提交前断言"staged 删除数 == 0"**，推送前再断言"与远端 diff 的删除数 == 0"。
-4. **动仓库前先整目录备份（含 `.git`）** —— 这次能无损恢复全靠它。
-
-**附：远程跟踪 ref（`refs/remotes/origin/*`）反复消失**
-
-现象：`git fetch` / `git push` 之后，`refs/remotes/origin/` **整个目录没了**，`git rev-parse origin/main` 直接报错
-（`fatal: Needed a single revision`），`git status` 显示 `[gone]` 或荒谬的 ahead 数字；而 `refs/heads/main` 一直正常。
-已排除的原因：`maintenance.auto` / `gc.auto` 已关、全局无 `maintenance.repo` 登记、陈旧 `packed-refs` 条目也已清掉 —— **都不是它**。
-
-- **判断**：这是**环境/文件系统层面**的问题，不是 git 配置问题（git 能写已有目录下的 ref，却维护不住这个目录）。
-- **影响**：**纯展示问题**。`HEAD`、`push`、工作区都正常；只是 `git status` 的 ahead/behind 不可信。
-- **修法（临时）**：
-  ```bash
-  mkdir -p .git/refs/remotes/origin
-  git rev-parse HEAD > .git/refs/remotes/origin/main     # 或写入远端真值
-  ```
-- **取真值的正确姿势**：`git ls-remote <remote> refs/heads/<branch>` —— **不要**用本地 ref 判断谁新（见坑 1）。
-- **根治方向**：新克隆一份对照；或检查杀软/云同步是否把 `.git` 纳入了实时扫描/同步（这类工具会干扰 git 的 ref 事务）。
+**只读或未获修复确认时不得写仓库**。只做只读诊断并报告风险。确需修复才加载[仓库恢复手册](repository-recovery.md)，先备份，破坏性动作前逐项确认。同一步最多尝试两次，持续失败立即退出。
 
 ---
-
 
 ## 快速检查清单
 
