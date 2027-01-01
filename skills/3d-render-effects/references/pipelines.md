@@ -1,200 +1,94 @@
-# 管线档案与模板（Pipelines）
+# 管线、实现需求与成本验收
 
-按用户目标选一个管线，使用对应正向词 / 禁写词 / 模板。模板全部是槽位式：`{...}` 必须替换，不能原样保留。
+按需读「选择」「Three.js」「Blender」「动画预算」「MCP」「输出检查」。提示词另用[八段配方](prompt-recipes.md)，机制与条件查[效果目录](effect-catalog.md)。
 
----
+## 选择与交付
 
-## 1. Three.js / WebGL（浏览器实时 3D）
+1. 显式管线优先。未指定时按必需效果、交互或预览或终片、设备与时限选择。网页交互选 `three.js`，Blender 快速预览可选 `blender-eevee`，要求离线路径追踪的静帧或动画选 `blender-cycles`。动画本身不锁引擎。
+2. 必需效果与指定管线冲突时说明缺口，分列保留管线的替代方案及满足原效果所需条件。仅在获准后换引擎或改硬规格。版本未知时标待核并列检查方法。
+3. 纯解释给机制、前提和一组参数。只要提示词就交填好的文本。只要需求就交规格。直接要实现时按模板确定约束，交对应代码或改动、入口、依赖、运行方式和验证状态。生成 bpy 与实际发起作业分开。
+4. 模板中每个占位符都要替换。删除未选项及其整段修饰，保留明确要求。参数 `metallic` 在 Three.js 标准材质中对应 `metalness`，在 Blender Principled BSDF 中对应 Metallic 输入。贴图与 API 属性不另造术语 ID。
 
-**定位**：实时 3D 网页；轻量、GPU 友好、面数可控；昂贵效果要数量上限、降分辨率或可开关。
+## Three.js / WebGL
 
-**正向偏好词汇（场景无关，可直接用于需求/提示词）**
-
-```text
-Three.js, WebGL, real-time 3D render, PBR, mesh, albedo map, roughness map, normal map,
-simple light setup, directional light, point light, environment map, PMREM, tone mapping,
-bloom, SSAO, screen space ambient occlusion, planar reflection,
-lightweight geometry, optimized mesh, low to mid poly, GPU friendly
-```
-
-**风格补充（按目标选，不要同时全写）**
-
-- 写实网页 3D：`clean PBR materials, subtle reflection, soft ambient fill, no heavy volumetric fog`
-- 卡通网页 3D：`toon shader, cel shading, outline post process, stylized PBR`
-
-**尽量少写 / 不写**
+### 代码需求模板
 
 ```text
-Nanite, path tracing, heavy displacement, millions of polygons,
-baked global illumination, subdivided high poly, cycles render
+使用 Three.js 构建实时 3D 场景，交付 {产物与运行入口}。
+1. {主体与构图}，{风格与着色方式}。
+2. {已选效果及绑定对象、参数、可观察结果}。
+3. {目标设备、浏览器、绘制尺寸、像素比、目标帧率与成本上限}。
+4. 使用 WebGL 光栅化，只实现上列已选效果。
+5. {压力视角、测量方式、允许降档项与通过条件}。
 ```
 
-**视觉提示词模板（给参考图 / 视觉描述用）**
+- **材质和光照**　按目标选择平涂、卡通或物理材质。预滤环境图（PMREM）提供环境贡献，不能单独证明场景物体间反弹。静态间接光可用 `baked_lightmap`，注明光照 UV、重烘焙条件和动态物体排除范围。动态间接光若用探针，写明采样位置、更新触发、每帧更新上限与陈旧数据的处理。
+- **代价与损失**　镜像相机限制反射层、对象数、渲染目标（RT）尺寸和更新率，检查节流后的滞后。屏幕反射出屏可退环境图，丢失局部动态信息。背光或厚度图近似散射，限步或切片近似介质，给开关。粒子设峰值与回收。真置换须有足够顶点并核阴影、包围盒与预算，改法线会丢轮廓。
+- **帧时**　预算为 `1000 / 目标 fps` ms，60 fps 约 16.7 ms。记机型、浏览器、画布 CSS 尺寸、设备像素比上限与实际绘制尺寸。预热后复跑同一路径，记录帧间隔中位数、P95、掉帧、各通道合计 draw calls、三角形和 RT 开关前后差值。帧间隔包含调度影响，GPU 用时另测。以约定的高负载视角和统计口径验收。
+- **超限**　在允许范围内先降 RT 更新率或裁反射层，合批和实例化，再减透明叠层、后期或像素比。每步复看同段和帧时，硬性尺寸保持不变。未获准改的项只列备选。
+
+## Blender Eevee / Cycles
+
+### bpy 需求模板
 
 ```text
-Three.js WebGL real-time render, {subject}, {surface/material} with PBR materials,
-albedo + roughness + normal maps, PMREM environment lighting, {key_light_description},
-subtle bloom, soft SSAO, {optional: planar reflection on {flat_reflective_surface}},
-{optional applicable effects}, optimized mesh, low-to-mid poly, GPU friendly,
-{composition/camera}, {target resolution if needed}
+Blender {版本}，{引擎与任务类型}。交付 {脚本或项目变更、运行入口、依赖}。
+范围 {目标场景、可替换集合、须保留的手改与回退版}。
+实现 {所选项、绑定对象、单位、已核属性或节点、失败回退}。
+画面 {构图、镜头、灯光、动作节拍及验收机位}。
+渲染 {设备、质量档、采样与降噪、帧范围、输出尺寸与比例、格式、输出位置}。
+验收 {预算、代表帧、连续区间、判据、未验证项}。
 ```
 
-**代码需求模板（给文字模型生成 Three.js 代码用）**
+按需保留分支。静帧去掉节拍与连续区间，动画按下节填完整档位。已有工程先确认当前单位、相机、色彩管理和资源引用。
 
-```text
-使用 Three.js 构建实时 3D 场景：{scene/subject}。
-需求效果：
-- {term_id / 术语}：{绑定到哪个 surface}，{关键槽位参数}，{预期视觉结果}
-- ...
-约束：
-1. 中低面优化网格，移动端/浏览器性能优先；
-2. 粒子数上限 {N}；平面反射仅用于 {flat_reflective_surface}，限制反射对象/分辨率；
-3. SSS/体积光使用近似实现并设开关或低权重；
-4. 不使用 path tracing / Nanite / heavy displacement / Cycles 等离线方案；
-5. 输出完整可运行代码，附注释，分离材质、灯光、后处理逻辑。
-```
+### Eevee 的版本映射
 
-**Three.js 支持注意**
+先记录目标 Blender 版本和渲染引擎枚举，按该版本的 RNA 属性、可用枚举、节点类型与输入口核验。下表是查找线索，只有核实的路径可写成确定的脚本调用。缺接口时保留视觉目标，列可验证的替代及损失。
 
-- `sss`：着色器近似（wrap/backlight/厚度图），不要承诺原生高质量 SSS。
-- `volumetric`：开销高；用低密度/片状假光柱/可选开关；无雾介质不要写。
-- `planar_reflection`：可用但需控制 RT 分辨率、反射层和对象数量；粗糙表面不可用。
-- `ray_tracing` / `gi` / `caustics`：默认不做光追；GI 用 PMREM/烘焙/探针近似，焦散一般不支持。
-- `displacement_map`：实时网页不推荐，改法线/高度近似或静态烘焙。
-- `outline` / `cel_shading`：需自定义 shader/后处理，写入需求时说明“toon shader / outline post process”。
-- 静态场景可用 `baked_lightmap`；动态场景用实时光/环境贴图/简化探针。
+| 目标 | 版本与实现候选 | 试片与回退 |
+|---|---|---|
+| 动态反射 | 3.6 系列先查旧 SSR 属性（如 `use_ssr`）。4.2 改版后先查 Ray Tracing、屏幕追踪方式及可用探针类型。平整反射面可查平面探针 | 让反射源先出屏、再被遮挡，查边缘断裂与半分辨率漏影。分别测提高精度、局部探针或环境回退，后两者核视差和动态更新 |
+| 间接光与接地 | 查版本对应的辐照度探针、烘焙入口、阴影精度与偏移。旧版接触阴影选项不能跨版照抄 | 移动接触点，核有无漂浮或漏光。先校几何和阴影，再试局部遮蔽。静态缓存变动后重烘焙 |
+| 辉光 | 旧版可核内建选项。4.2 改版后优先查合成器 Glare 的 Fog Glow 模式，按实际节点接口配置 | 对照合成前后高亮边缘，核最终输出是否经过合成。缺对应模式时交可选合成方案或省略非必需辉光 |
+| 体积与采样 | 按版本查体积区域、网格精度、步长、渲染采样和反射降噪 | 查近远层、边缘与运动噪点。先收缩作用范围。反射降噪只覆盖反射，整帧流程另记 |
 
----
+### Cycles 的光路与几何
 
-## 2. Blender Eevee（实时预览 / 动画）
+- 真实反射与 GI 按追踪光路、粗糙度和反弹上限设置。若需求是平面上的反射外观，可用 `ray_tracing` 实现。若指定镜像相机、探针缓存或屏幕算法，要另核该机制，不能把追踪结果当作已实现指定算法。
+- 真置换列 `displacement_map` 的非颜色高度图、单位、零点、最大位移、材质置换模式，以及 `tessellation` 级别、内存与剪影对照。只用 Bump 无法满足真置换。
+- 对焦散分别核反射或折射聚光条件、光源、接收面、可用光路设置。孤立亮点先检查采样收敛。若用预计算投影替代，注明光照与视角变化的限制。
+- 辉光走合成。体积、透射、散射与焦散按镜头贡献分项测速。避免承诺无噪或跨设备等时。
 
-**定位**：Blender 内置实时预览渲染，适合动画、预览、快速迭代；比 Three.js 自由，支持 SSR、体积、接触阴影、SSS 等，但不是路径追踪。
+## 动画预算与定版
 
-**正向偏好词汇**
+实时交互走帧时验收。导出序列或成片（含网页离线导出）另算作业预算。静帧、动画试片、正式视频分档记录，不能用静帧档代表整片。
 
-```text
-Blender Eevee render, real-time preview, PBR, screen space reflections,
-volumetric light, volumetric fog, contact shadows, soft shadow, bloom,
-depth of field, subsurface scattering, light probes
-```
+### 每档记录
 
-**风格补充**
-
-```text
-PBR textures, stylized lighting, clean topology reference
-```
-
-（`clean topology reference` 仅在“建模参考/资产”需求中使用；纯渲染不一定加。）
-
-**尽量不写 / 避免混用**
-
-- `cycles path tracing`（除非明确切换 Cycles）
-- `heavy displacement`（除非明确要求；Eevee 真置换开销高）
-- `Three.js / WebGL` 等实时网页词
-
-**视觉提示词模板**
-
-```text
-Blender Eevee render, {subject}, {surface/material} with PBR textures,
-{lighting/environment description},
-{applicable effects: SSR / contact shadows / volumetric fog / SSS on {translucent_material}},
-{camera / DOF}, {style_reference if any}
-```
-
-**bpy 需求模板（Eevee）**
-
-```text
-在 Blender 中使用 Eevee 渲染，编写 bpy 脚本完成场景搭建：{scene/subject}。
-需求效果：
-- {term_id / 术语}：{绑定到哪个 surface}，{关键槽位参数}，{预期视觉结果}
-- ...
-约束：
-1. 开启 Eevee 对应功能：{SSR / 体积光 / 接触阴影 / 其他适用项}；
-2. 材质节点规范，PBR 流程；
-3. 相机、灯光参数合理，适合 {动画/静帧预览}；
-4. 输出脚本，执行后得到该场景；{采样/阴影/分辨率设置}。
-```
-
-**Eevee 支持注意**
-
-- `ray_tracing`：不是 Cycles 路径追踪；屏幕空间/近似为主，不要写成“物理正确光追”。
-- `caustics`：弱，不建议作主效果；需要时改用 Cycles。
-- `displacement_map`：⚠️ 开销高，非明确需求不用。
-- `ssr` / `planar_reflection` / `volumetric` / `contact_shadows` / `sss`：可用。
-- 建模参考需求额外加：`clean hard surface model, topology flow friendly, quad mesh, suitable for modeling in Blender, edge loops clear, no messy overlapping geometry`。
-
----
-
-## 3. Blender Cycles（离线路径追踪）
-
-**定位**：离线高质量静帧 / 资产渲染；可上重效果：路径追踪、GI、焦散、真置换、SSS、高模/细分。
-
-**正向偏好词汇**
-
-```text
-Blender Cycles render, path tracing, physically accurate light, global illumination,
-caustics, subsurface scattering, displacement map, high poly, subdivision surface,
-detailed texture, filmic color management, light baking, noise free
-```
-
-**风格补充**
-
-```text
-physically based materials, accurate global illumination, filmic color grade, noise-free, ultra detailed
-```
-
-**尽量不写 / 避免混用**
-
-```text
-webgl, three.js, performance optimization, low quality
-```
-
-（实时性能/网页约束词不适用于 Cycles；不要写 `low poly` 除非风格目标本身是低模。）
-
-**视觉提示词模板**
-
-```text
-Blender Cycles path tracing render, {subject}, {surface/material} with physically based materials,
-{applicable effects: GI / ray-traced reflection / displacement on {displaceable_surface} /
-SSS on {translucent_material} / caustics with {transmissive_material}},
-{lighting}, {camera/DOF}, filmic color management, noise-free, {resolution}
-```
-
-**bpy 需求模板（Cycles）**
-
-```text
-在 Blender 中使用 Cycles 路径追踪渲染，编写 bpy 脚本。
-需求效果：
-- {term_id / 术语}：{绑定到哪个 surface}，{关键槽位参数}，{预期视觉结果}
-- ...
-约束：
-1. 材质支持置换 / 次表面散射 / 焦散等按适用项；
-2. 采样设置合理，开启降噪；
-3. 输出 bpy 脚本，附带渲染设置；
-4. {分辨率/相机/输出格式}。
-```
-
-**Cycles 支持注意**
-
-- `ray_tracing`、`gi`、`caustics`、`displacement_map`、`sss`、`tessellation`：原生可用。
-- `ssr`：不适用（用光追代替）；`volumetric` 可用（体积材质）；`hdri`、`soft_shadows`、`ao` 可用。
-- 焦散需要透明/折射材质 + 光源 + 接收面，不要无介质硬加。
-
----
-
-## 4. 管线选择速查
-
-| 需求 | 选管线 |
+| 项目 | 应填内容 |
 |---|---|
-| 浏览器可交互 3D、网页、移动端性能 | `three.js` |
-| Blender 快速预览、动画、Eevee 功能 | `blender-eevee` |
-| Blender 离线静帧、照片级、光追/焦散/真置换 | `blender-cycles` |
-| 需要直接生成代码 | `three.js` 代码需求模板 |
-| 需要 Blender 自动建模/渲染 | Eevee 或 Cycles 的 bpy 需求模板 |
+| 约束 | 引擎、版本、硬规格与允许调整项、总时限、首末帧和步长、fps、实际宽高与分辨率百分比、格式、色彩与编码设置 |
+| 资源 | 请求和实际启用的后端、渲染设备、降噪与合成设备、显存余量、缓存状态、冷启动与稳定耗时。后端回退后复测 |
+| 采样 | Cycles 记自适应开关、最小与最大采样、噪声阈值、总反弹与分光路上限。Eevee 记最终采样、阴影与反射精度。WebGL 记抗锯齿、累积与 RT 设置 |
+| 降噪 | 记处理阶段、降噪器、输入通道（如 RGB、Albedo、Normal）、预滤和质量。未使用写关闭，无对应参数写不适用，未知标待测 |
 
-## 5. 输出前检查
+### 从试帧到决策
 
-- 模板里的 `{...}` 是否全部填完；是否残留 `castle`、`snow`、`wet asphalt` 等示例词。
-- Three.js 是否包含 `path tracing / Nanite / cycles render` 等禁写词；Blender Cycles 是否残留 `webgl / performance optimization`。
-- 每个 `⚠️` 效果是否写明近似/上限；每个 `❌` 效果是否被拦截或替换。
-- 画质词是否被错误地当成代码保证；如需要，改写成具体分辨率/采样/贴图参数。
+1. 先核剩余帧数，连续区间含首尾。剩余帧数为零转媒体验收。可用秒/帧 =（总时限 − 已花时间 − 尚需固定开销 − 余量）÷ 剩余帧数。已含在帧时里的编码、调度等不重复扣。无时限给成本估算与瓶颈，分子非正先报缺口。
+2. 用交付设备和目标档先抽 1–3 帧，覆盖常态、转向近景、反射或体积峰值。分记冷启动与稳定时间，波动大或漏掉重段时加测。按段记帧数、代表帧均时和慢帧。预计剩余秒数 = Σ（各段剩余帧数 × 该段代表帧均时）+ 尚需固定开销。加已耗时间及余量再与总时限比较。试片只有满足正式设置并可直接交付的帧才计入已完成帧数。
+3. **scene · 试算**　240 帧限 25 分钟，未扣开销时每帧 6.25 s。假设已花 60 s，正式 240 帧尚未开始，另留编码和余量共 120 s，则每帧 5.5 s。若常态 180 帧均时 5 s、峰值 60 帧均时 8 s，纯渲染需 1380 s，比可用的 1320 s 多 60 s。此为假设，不能当作实测。
+4. 超限只动获准项。先减非关键反弹、体积步数或远景细节，再单试采样阈值、降噪档位或获准尺寸。每改一项重测同帧和同段。不能仅按像素数与采样数比例承诺提速。若仍超限或没有调整权限，保留引擎、尺寸、帧率和时长，列缺口、备选与所需取舍。
+5. **定版前**按[连续帧检查](realism-animation-craft.md)保留同帧原始与降噪对照、无损短段与编码样片，原速及逐帧检查。预算与视觉均通过再批量。无条件测速标“待测”，未看连续段标“时序未验”。作业完成后分列媒体回读与画质结论。
+
+## 仅在请求通过 Blender MCP 执行时
+
+- **写入前**　核接口版本、权限与安全模式、当前工程和场景、未保存改动、运行中作业、可写范围及主机输出位置。工作区路径与主机路径分别确认。目标不明、手改未保护或可能覆盖现有作业时停止相关写入，先用允许的只读信息定位，必要时确认目标或保留副本。
+- **提交中**　依实际限制拆件，每次提交带齐依赖和入口，保持安全模式。试片后即使失败也恢复临时相机、显隐和正式设置。导入、脚本体量、调用或读写被拒时记录原错误与未执行范围，转交可审查的独立脚本或获准的只读证据，不绕过限制或套用其他环境的限制值。
+- **收尾**　异步提交只记已提交。等作业状态结束，用同一时钟计耗时，核文件非空、帧范围与数量、尺寸、fps、时长、可解码性及工程保存状态。跨机不可读时标明主机端证据和缺失的回读或视觉验证，避免将最后一帧日志当作完成。
+
+## 输出检查
+
+- 先按字段拆成**主方案**、**禁用说明**、**用户原话**。前者含正向提示、启用的代码路径和实际参数，后两者独立保存且不参与正向词匹配。另将主方案逐项与禁用说明核对，不能靠搬动文字掩盖实际启用的效果。
+- Three.js 主方案排除 `path tracing`、`Nanite`、`heavy displacement`、`Cycles`、`millions of polygons` 及其同义要求。有限顶点位移按目录核条件。Eevee 不启用 Cycles 路径追踪，Blender 需求不混入网页运行接口。离线预算照算。
+- 对每个 ⚠️ 交代实现路径、条件或上限、限制与回退。❌ 不进入该管线主方案。移除占位符、无关示例与未选风格。以可测参数和观察点替换空泛画质保证。
