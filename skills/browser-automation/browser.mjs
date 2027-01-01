@@ -23,6 +23,9 @@ import { createServer } from 'node:net'
  */
 function resolveChromium() {
   const roots = []
+  const explicitRoot = process.env.BROWSER_AUTOMATION_MODULE_ROOT
+  if (explicitRoot) roots.push(resolve(explicitRoot) + '/')
+  roots.push(process.cwd() + '/')
   for (const base of [
     join(homedir(), '.vscode-server/extensions'),
     join(homedir(), '.vscode/extensions'),
@@ -36,7 +39,6 @@ function resolveChromium() {
     const newest = dirs[dirs.length - 1]
     if (newest) roots.push(join(base, newest, 'standalone') + '/')
   }
-  roots.push('/home/mike/src/codegpt/codegpt-nextjs/', process.cwd() + '/')
   for (const root of roots) {
     try {
       const mod = createRequire(root)('patchright')

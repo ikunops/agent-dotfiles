@@ -202,7 +202,7 @@ Rules:
 
 ## Notes
 
-- Resolves `patchright` from an installed CodeGPT extension, then a dev
-  checkout, then a global copy — so it normally needs no install of its own. If
-  none is found it says what it looked for.
+- Resolves `patchright` from `BROWSER_AUTOMATION_MODULE_ROOT` when set, then the
+  current project, then an installed CodeGPT extension — so it normally needs no
+  install of its own. If none is found it says what it looked for.
 - Headless. It never touches the user's real browser profile or cookies.
