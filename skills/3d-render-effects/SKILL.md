@@ -1,6 +1,6 @@
 ---
 name: 3d-render-effects
-description: 为 Three.js/WebGL 实时场景与 Blender（Eevee/Cycles）场景选择场景无关的 3D 效果术语，并按“目标→术语→场景槽位→管线约束”生成视觉提示词、Three.js 代码需求或 Blender bpy 需求。当用户要选渲染效果词、把“真实感/电影感/动漫/卡通/风格化3D/自然风景/赛博朋克/黏土/低模”等目标转成技术术语、把术语适配到具体材质或场景、写 3D 场景提示词或渲染需求、或维护场景无关的 3D 术语库/Skill 时使用。覆盖 procedural noise、PBR、normal/roughness map、AO、HDRI、反射、SSS、粒子、体积光、景深、Bloom、调色、卡通着色等。
+description: 为 Three.js/WebGL 实时场景与 Blender（Eevee/Cycles）场景选择场景无关的 3D 效果术语，并按“目标→术语→场景槽位→管线约束”生成视觉提示词、Three.js 代码需求或 Blender bpy 需求。当用户要选渲染效果词、把“真实感/电影感/动漫/卡通/风格化3D/自然风景/赛博朋克/黏土/低模”等目标转成技术术语、把术语适配到具体材质或场景、写 3D 场景提示词或渲染需求、或维护场景无关的 3D 术语库/Skill 时使用。覆盖 procedural noise、PBR、normal/roughness map、AO、HDRI、反射、SSS、粒子、体积光、景深、Bloom、调色、卡通着色等。也用于细节深度与递归建模规划：当用户提到“从大到小/从小到大”“递归深化/继续下钻/细节不够/更精细/更写实/规模感/拆子模块/标准件铺量”，或需要制定递归阶梯、细节预算与逐级验收时使用。
 ---
 
 # 3D Render Effects
@@ -13,6 +13,7 @@ description: 为 Three.js/WebGL 实时场景与 Blender（Eevee/Cycles）场景�
 - `references/goal-packs.md`：目标/风格 → 默认效果词包（真实感、电影感、建筑/产品、日系动画、风格化3D、黏土、低模、赛博朋克主题、自然风景）。**判断目标和选词时读。**
 - `references/scene-slots.md`：场景槽位、材质词汇、槽位填充示例、场景串词检查。**把术语落到具体场景时读。**
 - `references/pipelines.md`：三类管线的正向词、禁写词、视觉提示词模板、Three.js 代码需求模板、Blender bpy 模板。**写输出前读。**
+- `references/recursive-modeling.md`：多尺度递归建模与细节深度规则（从大到小/从小到大、递归阶梯 L0–L5、同规格子模块与标准件、深度预算、回归验收、Three.js/Blender 深度分工、反模式）。**当用户要求提升细节密度、递归深化、拆子模块或做规模感时读。**
 
 ## Workflow
 
@@ -40,7 +41,8 @@ description: 为 Three.js/WebGL 实时场景与 Blender（Eevee/Cycles）场景�
    - **要视觉提示词/参考图描述**：输出填好槽位的视觉提示词模板。
    - **只要术语或解释**：输出“目标 → 选用术语 → 参数槽位 → 适用前提”，不强行写完整场景。
 
-7. **自检**：按下方 Hard rules 和 `references/scene-slots.md` 的检查清单逐项检查后再回答。
+7. **细节密度 / 递归深化（按需）**：目标含“细节不够/更精细/继续下钻/从大到小/从小到大/规模感”或需要拆子模块时，读 `references/recursive-modeling.md`，按“递归阶梯 → 子模块或标准件 → 深度预算 → 回归验收”给出层级方案。
+8. **自检**：按下方 Hard rules 和 `references/scene-slots.md` 的检查清单逐项检查后再回答。
 
 ## 默认输出格式
 
@@ -51,6 +53,7 @@ description: 为 Three.js/WebGL 实时场景与 Blender（Eevee/Cycles）场景�
 3. **选用效果**：每条一行：`term_id（术语）— 用途 — 关键参数`。
 4. **Prompt / Requirement**：填好槽位的视觉提示词，或代码/bpy 需求。
 5. **注意 / 禁用**：不适用效果、性能上限、场景串词检查结果。
+6. **递归阶梯（仅细节/递归深化任务）**：level → 对象/子模块 → 做法（top-down 或 bottom-up）→ 本轮改动 → 验收视角（特写/侧背面/鸟瞰/动镜关键帧）。
 
 ## Hard rules
 
@@ -69,3 +72,4 @@ description: 为 Three.js/WebGL 实时场景与 Blender（Eevee/Cycles）场景�
 - **画质词不是工程保证**：`8k / masterpiece / best quality` 只适合参考图；代码/bpy 需求要换成明确参数（分辨率、贴图尺寸、采样/降噪、几何细节）。
 - **不要堆词**：优先 3–6 个真正服务目标的效果；每个效果都要绑定到它的表面和参数。
 - **输出必须可执行**：代码需求写清输出形式与运行约束；bpy 需求写清渲染器、功能开关、采样/降噪与输出脚本。
+- **细节必须落到层级**：提升细节/真实感时按递归阶梯分配——每级参数化子模块与标准件、同级同规格、按镜头停留×屏幕占比×管线上限定预算，并对整体做回归（比例/穿模/悬空/网格感）；禁止只在同一尺度堆面数或无限递归。
