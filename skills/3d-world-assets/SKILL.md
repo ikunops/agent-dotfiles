@@ -60,3 +60,4 @@ description: 为 3D 世界场景设计资产层级、参数化构件库、装配
 - 转写参考图、排生产顺序、设验收门和降档：读[生产 SOP](references/production-sop.md)，套用[镜头验收卡](templates/shot-card.md)。
 - 协调多域、组装、分包或追查漏导：读[场景组装](references/world-assembly.md)，套用[场景清单](templates/scene-manifest.json)。
 - 排查重复图案、远景消失、局部过平或过碎、指标误判：读[实战检查](references/pitfalls-and-examples.md)。
+- 做植被、地形、远山与写实对照，或树像叠锥、草像色块：读[植被与写实](references/vegetation-and-realism.md)。
