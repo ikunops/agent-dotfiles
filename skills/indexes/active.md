@@ -31,7 +31,7 @@
 
 **SOP 编排/门禁（目标导向）**：`frontend-review-squad` · `ui-acceptance`
 
-**能力包 / 知识 / 风格**：`frontend-design` · `shadcn` · `wireframe` · `interactive-prototype` · `create-design-system` · `icon-finder` · `frontend-hygiene`（交付卫生：界面禁 emoji/符号字（月牙事故）+ 注释纪律 + 调试残留清理，全 grep 可检出，2026-12-26 由 no-emoji-ui 扩并） · `make-a-deck` · `huashu-design` · `make-tweakable` · `code-motion-film` · `web-perf` · `vercel-react-best-practices` · `frontend-ui-consistency`（含 design-taste-frontend 六条冷启动起手值，2026-12-26 吸收） · `admin-console-design` · `photon-flow-viz` · `live-ticker-motion` · `unslop` · `soft3d-scene`（零依赖软件 3D：可旋转 / 可点选 / 可逐帧出图的三维场景与模型，2026-12-05 入库） · `3d-render-effects`（场景无关 3D 渲染效果术语库：按目标→术语→场景槽位→Three.js/Eevee/Cycles 管线生成提示词与工程需求，2027-01-01 入库） · `anchor-scroll-ceiling`（锚点滚动天花板：sticky 顶栏 + scroll-padding-top + 页尾余量不足 → 末锚点顶不到头；量测脚本与修复，2026-12-26 入库）
+**能力包 / 知识 / 风格**：`frontend-design` · `shadcn` · `wireframe` · `interactive-prototype` · `create-design-system` · `icon-finder` · `frontend-hygiene`（交付卫生：界面禁 emoji/符号字（月牙事故）+ 注释纪律 + 调试残留清理，全 grep 可检出，2026-12-26 由 no-emoji-ui 扩并） · `make-a-deck` · `huashu-design` · `make-tweakable` · `code-motion-film` · `web-perf` · `vercel-react-best-practices` · `frontend-ui-consistency`（含 design-taste-frontend 六条冷启动起手值，2026-12-26 吸收） · `admin-console-design` · `photon-flow-viz` · `live-ticker-motion` · `unslop` · `soft3d-scene`（零依赖软件 3D：可旋转 / 可点选 / 可逐帧出图的三维场景与模型，2026-12-05 入库） · `3d-render-effects`（场景无关 3D 渲染效果术语库：按目标→术语→场景槽位→Three.js/Eevee/Cycles 管线生成提示词与工程需求，2027-01-01 入库） · `3d-world-assets`（3D 世界资产与构件生产：空间层级 × 生产流程、八域分工、参数化构件接口、跨域组装与 GLB 发布范围，2027-01-02 入库） · `anchor-scroll-ceiling`（锚点滚动天花板：sticky 顶栏 + scroll-padding-top + 页尾余量不足 → 末锚点顶不到头；量测脚本与修复，2026-12-26 入库）
 
 ## ④ 工程哲学（常驻人格）
 

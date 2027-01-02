@@ -1,0 +1,33 @@
+{
+  "scene": "shelter",
+  "status": "design_example",
+  "asset_id": "props.sign.route",
+  "domain": "props",
+  "version": "1.0.0",
+  "generator": {"id": "rectangular_sign", "version": "1.0.0"},
+  "interface_version": 1,
+  "coordinates": {"unit": "m", "handedness": "right", "up": "+Z", "front": "-Y"},
+  "parameters": {
+    "outer_width_m": {"default": 1.2, "min": 0.6, "max": 1.8},
+    "outer_height_m": {"default": 0.8, "min": 0.4, "max": 1.2},
+    "depth_m": {"default": 0.03, "min": 0.02, "max": 0.05},
+    "rim_m": {"default": 0.04, "min": 0.02, "max": 0.06}
+  },
+  "anchor": {"id": "back_center", "position_m": [0, 0, 0], "up": "+Z", "front": "-Y"},
+  "default_bounds_m": {"min": [-0.6, -0.03, -0.4], "max": [0.6, 0, 0.4]},
+  "fit": {"socket_type": "sign_mount", "min_edge_gap_m": 0.008, "position_tolerance_m": 0.002, "angle_tolerance_deg": 0.1},
+  "material_slots": {"rim": "mat.coated_steel", "face": "mat.printed_panel"},
+  "dependencies": [
+    {"id": "mat.coated_steel", "version": 2, "recipe": "blue_enamel"},
+    {"id": "mat.printed_panel", "version": 1, "recipe": "panel_id_to_base_color"}
+  ],
+  "face_binding": {"key": "panel_id", "uv_set": 0, "mapping": "fit_once", "repeat": false, "color_space": "sRGB"},
+  "lod": {
+    "near": "frame_profile_and_full_label",
+    "mid": "flat_frame_and_route_icon",
+    "far": "silhouette_and_route_color"
+  },
+  "preserve": ["back_center", "outer_dimensions", "instance_id", "panel_id"],
+  "replaceable": ["generated_frame", "generated_face"],
+  "protected": ["source_artwork"]
+}

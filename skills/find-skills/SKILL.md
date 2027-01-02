@@ -105,6 +105,7 @@ AGENTS.md 缺失/为空但工作区有代码 → **不直接开工**，先建最
 | 交互设计模式 / 微交互 / 状态反馈 · interaction design | `interaction-design` | 交互模式库；复杂动画编排归 H 组 gsap 家族 |
 | 架构图 / 时序图 / 数据流图 / 生命周期图 · architecture diagram | `archify` | 交互式 HTML 图（含验收与导出）；幻灯片走 `make-a-deck`（deck / slides / PPT） |
 | z-index / 层叠上下文 / 溢出裁剪 / portal 被裁 · stacking / bleed / clipped | `layout-guardrails`（下沉：function-specific/frontend/） | CSS 层叠与溢出专项；广义像素打磨 → `make-interfaces-feel-better`（同下沉路径） |
+| 3D 世界资产 / 3D 资产层级 / 参数化建筑构件库 / 3D 场景组装 / 地形水体植被联动 / GLB 发布清单 · world assets / scene assembly | `3d-world-assets` | 定资产职责、构件接口、组装流程与两端发布范围；纯效果、提示词、渲染管线和画质验收归 `3d-render-effects`。 |
 | Three.js / WebGL / Blender Eevee / Cycles 渲染需求 / 3D 去塑料感 / 3D 递归分件 / 3D 动画采样、降噪与渲染预算 | `3d-render-effects` | 选择 3D 效果，生成提示词、参数、分件和验收方案。纯 UI、软件拆模块、MCP 服务管理分别走原路由。 |
 
 ### C. React 与 Web 性能

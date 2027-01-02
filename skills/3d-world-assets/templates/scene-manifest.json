@@ -1,0 +1,59 @@
+{
+  "scene": "shelter",
+  "status": "design_example",
+  "version": 2,
+  "seed": 217,
+  "seed_inputs": ["seed", "instance_id", "purpose"],
+  "coordinates": {"unit": "m", "handedness": "right", "up": "+Z", "front": "-Y"},
+  "export_transform": "source_xyz_to_glb_x_z_minus_y_once",
+  "camera": {
+    "id": "front",
+    "projection": "orthographic",
+    "position_m": [0, -18, 2],
+    "target_m": [0, 0, 2],
+    "width_m": 24,
+    "shift_xy": [0, 0],
+    "frame_px": [1920, 1080],
+    "yaw_range_deg": [-15, 15],
+    "closeup_width_m": 4
+  },
+  "assets": [{"asset_id": "props.sign.route", "version": "1.0.0", "record": "asset-record.json"}],
+  "panels": [
+    {"panel_id": "route.hill", "version": 1, "icon": "mountain", "label": "山顶"},
+    {"panel_id": "route.lake", "version": 1, "icon": "boat", "label": "湖畔"},
+    {"panel_id": "route.park", "version": 1, "icon": "tree", "label": "公园"}
+  ],
+  "socket_types": {
+    "sign_mount": {"interface_version": 1, "clear_width_m": 1.22, "clear_height_m": 0.82, "max_depth_m": 0.05, "front": "-Y", "up": "+Z", "alignment": "back_center", "capacity": 1}
+  },
+  "instances": [
+    {
+      "instance_id": "stop.canopy", "parent_id": "shelter", "role": "Object", "domain": "architecture",
+      "position_m": [0, 0, 0], "rotation_xyz_deg": [0, 0, 0], "detail": ["L1", "L2"],
+      "slots": [
+        {"slot_id": "west", "type": "sign_mount", "position_m": [-2.4, 0, 2]},
+        {"slot_id": "east", "type": "sign_mount", "position_m": [2.4, 0, 2]}
+      ]
+    },
+    {
+      "instance_id": "sign.west", "parent_id": "stop.canopy", "role": "Component", "domain": "props",
+      "asset_id": "props.sign.route", "slot_id": "west", "panel_id": "route.hill", "detail": ["L4"]
+    },
+    {
+      "instance_id": "sign.east", "parent_id": "stop.canopy", "role": "Component", "domain": "props",
+      "asset_id": "props.sign.route", "slot_id": "east", "panel_id": "route.lake", "detail": ["L4"]
+    }
+  ],
+  "publish": [
+    {"usage": "shared", "carrier": "glb", "package": "stop.glb", "members": ["stop.canopy"], "lod": ["mid"]},
+    {"usage": "shared", "carrier": "glb", "package": "signs.glb", "members": ["sign.west", "sign.east"], "lod": ["near", "mid"], "node_key": "instance_id", "loss": "mid_omits_small_type"},
+    {"usage": "render_only", "carrier": "source", "members": ["studio_backdrop"], "reason": "fixed_view_only"},
+    {"usage": "runtime", "carrier": "viewer", "members": ["neutral_background", "sign_picker"], "targets": ["sign.west", "sign.east"], "release": "scene_unload"}
+  ],
+  "viewer": {
+    "restore": ["camera", "daylight_direction", "exposure", "display_transform"],
+    "sign_lod": {"initial": "mid", "enter_near_width_px": 200, "return_mid_width_px": 160},
+    "interaction": "select_by_instance_id"
+  },
+  "change_test": {"instance_id": "sign.west", "new_panel_id": "route.park", "unchanged": ["sign.east", "stop.canopy"]}
+}
