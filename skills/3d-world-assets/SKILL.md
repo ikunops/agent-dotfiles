@@ -61,3 +61,4 @@ description: 为 3D 世界场景设计资产层级、参数化构件库、装配
 - 协调多域、组装、分包或追查漏导：读[场景组装](references/world-assembly.md)，套用[场景清单](templates/scene-manifest.json)。
 - 排查重复图案、远景消失、局部过平或过碎、指标误判：读[实战检查](references/pitfalls-and-examples.md)。
 - 做植被、地形、远山与写实对照，或树像叠锥、草像色块：读[植被与写实](references/vegetation-and-realism.md)。
+- 走 DCC 管线（Blender 建模/UV/PBR 烘焙/GLB/LOD）或 React+Three.js 实时浏览、机位/拾取/资源释放：读[DCC 与 Web 管线](references/dcc-and-web-pipeline.md)。
